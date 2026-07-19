@@ -62,6 +62,7 @@ import type {
   TodoItem,
   TodosUpdatedEvent,
   ContextUsageEvent,
+  Attachment,
 } from "@/api";
 import { useRouterStore } from "@/stores/routerStore";
 import { useBalanceStore } from "@/stores/balanceStore";
@@ -128,8 +129,13 @@ interface ChatState {
   loadThread: (id: string) => Promise<void>;
   /** 强制重拉(updateThread / switchModel 等改动后用). */
   reloadThread: (id: string) => Promise<void>;
-  /** 发消息:本地插入 user message + 调后端,turn 推进靠事件. */
-  sendMessage: (threadId: string, content: string) => Promise<void>;
+  /** 发消息:本地插入 user message + 调后端,turn 推进靠事件.
+   *  attachments 的 blob 项会先落盘成 path 再随消息发出。 */
+  sendMessage: (
+    threadId: string,
+    content: string,
+    attachments?: Attachment[],
+  ) => Promise<void>;
   /** 中止当前 turn(也用于 ApprovalDialog Esc / ToolCallCard Esc). */
   abortTurn: (threadId: string) => Promise<void>;
   /** 回溯到某条用户消息:截断对话 + 还原文件 (P2). */
@@ -307,6 +313,47 @@ function localUserMessage(threadId: string, content: string): Message {
     isStreaming: false,
     interrupted: false,
   };
+}
+
+/**
+ * 把附件列表解析成绝对路径数组。`path` 项直接取；`blob` 项（粘贴截图但发送
+ * 时还没有 threadId 的情况）调 savePastedImage 落盘。落盘失败的 blob 被跳过
+ * （不阻断发送，避免一张截图让整条消息发不出去）。
+ */
+async function resolveAttachmentPaths(
+  threadId: string,
+  attachments: Attachment[],
+): Promise<string[]> {
+  const paths: string[] = [];
+  for (const att of attachments) {
+    if (att.kind === "path") {
+      paths.push(att.path);
+      continue;
+    }
+    if (!threadId) continue; // 无 threadId 时无法落盘，跳过 blob。
+    try {
+      const bytes = new Uint8Array(await att.blob.arrayBuffer());
+      const path = await agentClient.savePastedImage(threadId, bytes);
+      paths.push(path);
+    } catch (err) {
+      if (import.meta.env.DEV) {
+        // eslint-disable-next-line no-console
+        console.warn("[chatStore] savePastedImage failed:", err);
+      }
+    }
+  }
+  return paths;
+}
+
+/**
+ * 把附件路径以 `<attachments>` 块拼到文本末尾。必须与后端
+ * `append_attachments`（commands/messages.rs）格式完全一致，UserMessage 才能
+ * 正确 strip 并渲染 chip。仅用于本地乐观回显；后端发送时自己会拼。
+ */
+function appendAttachmentsBlock(content: string, paths: string[]): string {
+  if (paths.length === 0) return content;
+  const list = paths.map((p) => `- ${p}`).join("\n");
+  return `${content}\n\n<attachments>\n${list}\n</attachments>`;
 }
 
 function localBrainstormMessage(e: BrainstormMessageStartEvent): Message {

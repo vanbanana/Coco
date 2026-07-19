@@ -10,6 +10,7 @@ import {
 } from "@/shared/icons/set";
 import { ComposeBar } from "./ComposeBar";
 import { agentClient } from "@/api";
+import type { Attachment } from "@/api";
 import { useChatStore } from "@/stores/chatStore";
 import { useSessionStore } from "@/stores/sessionStore";
 import { useRouterStore } from "@/stores/routerStore";
@@ -60,7 +61,7 @@ export function WelcomePage() {
   const [phase, setPhase] = useState<"idle" | "sending">("idle");
   const sendingRef = useRef(false);
 
-  async function handleFirstSend(text: string) {
+  async function handleFirstSend(text: string, attachments: Attachment[]) {
     if (sendingRef.current) return;
     sendingRef.current = true;
     setPhase("sending");
@@ -89,7 +90,8 @@ export function WelcomePage() {
         });
       }
       await reloadThread(summary.id);
-      await sendMessage(summary.id, text);
+      // summary.id 此时已存在，sendMessage 内部会把 blob 附件落盘成 path。
+      await sendMessage(summary.id, text, attachments);
     } catch (err) {
       setPhase("idle");
       sendingRef.current = false;
@@ -147,7 +149,7 @@ export function WelcomePage() {
           <ComposeBar
             autoFocus
             placeholder="给 Agent 发条消息开始..."
-            onSend={(text) => void handleFirstSend(text)}
+            onSend={(text, attachments) => void handleFirstSend(text, attachments)}
           />
 
           {/* 快捷动作 */}
@@ -162,7 +164,7 @@ export function WelcomePage() {
                   key={q.label}
                   disabled={disabled}
                   onClick={() => {
-                    if (q.prompt) void handleFirstSend(q.prompt);
+                    if (q.prompt) void handleFirstSend(q.prompt, []);
                   }}
                   className="h-8 px-3 inline-flex items-center gap-1.5 rounded-md text-xs text-text-secondary bg-elevated border border-border-subtle hover:bg-hover hover:text-text-primary transition-colors focus-ring disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-elevated disabled:hover:text-text-secondary"
                   title={disabled ? "未实装" : q.prompt}
