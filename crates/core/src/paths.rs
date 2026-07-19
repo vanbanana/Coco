@@ -93,6 +93,47 @@ impl CocoPaths {
     pub fn global_memory(&self) -> PathBuf {
         self.data_root.join("AGENTS.md")
     }
+
+    /// The default workspace root for project-less threads: `~/.coco`.
+    ///
+    /// Workspaces here are NOT the app data dir (`data_root`) - that holds
+    /// `state.db` / configs / skills. Workspaces are where agent file/shell
+    /// operations land, and for threads without an explicit project we drop
+    /// them under the user's home so we never inherit the process cwd (which
+    /// for an installed Tauri app launched from a shortcut is often the
+    /// install dir - the root cause of the "install dir as workspace" bug).
+    ///
+    /// If the platform home dir cannot be resolved we fall back to
+    /// `<data_root>/workspace` - still never the process cwd.
+    pub fn default_workspace_root(&self) -> PathBuf {
+        dirs::home_dir()
+            .map(|h| h.join(".coco"))
+            .unwrap_or_else(|| self.data_root.join("workspace"))
+    }
+
+    /// Default per-thread workspace: `<~/.coco>/<YYYY-MM-DD>/<thread_id>`.
+    ///
+    /// `date` must already be formatted (`%Y-%m-%d`, local time) by the
+    /// caller so that "today" is determined once, at thread creation, and
+    /// stays stable for that thread regardless of when it's reopened.
+    pub fn default_workspace_dir(&self, date: &str, thread_id: &str) -> PathBuf {
+        self.default_workspace_root()
+            .join(date)
+            .join(thread_id)
+    }
+
+    /// Create the per-thread default workspace dir if missing, returning the
+    /// resolved path. Errors (e.g. permission denied) are surfaced to the
+    /// caller rather than degrading to the process cwd.
+    pub fn ensure_default_workspace_dir(
+        &self,
+        date: &str,
+        thread_id: &str,
+    ) -> std::io::Result<PathBuf> {
+        let dir = self.default_workspace_dir(date, thread_id);
+        std::fs::create_dir_all(&dir)?;
+        Ok(dir)
+    }
 }
 
 /// Path resolution error — surfaced instead of degrading to `"."`.
@@ -151,5 +192,34 @@ mod tests {
         let p = CocoPaths::with_root(root.clone());
         p.ensure_data_root().expect("create root");
         assert!(root.is_dir());
+    }
+
+    #[test]
+    fn default_workspace_dir_joins_date_and_thread() {
+        let p = CocoPaths::with_root(PathBuf::from("/data/coco"));
+        // We can't assert the absolute path (it depends on the test host's
+        // home dir), but we can assert the tail components.
+        let dir = p.default_workspace_dir("2026-07-19", "01JWABC");
+        assert!(dir.ends_with("2026-07-19/01JWABC") || dir.ends_with("2026-07-19\\01JWABC"));
+    }
+
+    #[test]
+    fn default_workspace_root_is_dot_coco_under_home_when_available() {
+        let p = CocoPaths::with_root(PathBuf::from("/data/coco"));
+        if let Some(home) = dirs::home_dir() {
+            assert_eq!(p.default_workspace_root(), home.join(".coco"));
+        }
+    }
+
+    #[test]
+    fn ensure_default_workspace_dir_creates_directory() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().join("coco");
+        let p = CocoPaths::with_root(root);
+        let dir = p
+            .ensure_default_workspace_dir("2026-07-19", "01JWABC")
+            .expect("create default workspace dir");
+        assert!(dir.is_dir());
+        assert!(dir.ends_with("2026-07-19/01JWABC") || dir.ends_with("2026-07-19\\01JWABC"));
     }
 }

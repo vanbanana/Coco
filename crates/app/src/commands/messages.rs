@@ -28,18 +28,22 @@ pub async fn send_message(
         let provider_id = crate::commands::config::read_default_provider_id_pub();
         let model = crate::commands::config::read_default_model_pub();
         let repo = ThreadRepo::new(state.db.as_ref());
-        repo.create(ThreadInsert {
-            name: None,
-            model,
-            cwd: None,
-            permission_mode: "default".into(),
-            provider_id,
-            thinking_effort: Some("medium".into()),
-            parent_thread_id: None,
-            project_id: None,
-        })
-        .map_err(|e| format!("create_thread: {e}"))?
-        .id
+        let thread = repo
+            .create(ThreadInsert {
+                name: None,
+                model,
+                cwd: None,
+                permission_mode: "default".into(),
+                provider_id,
+                thinking_effort: Some("medium".into()),
+                parent_thread_id: None,
+                project_id: None,
+            })
+            .map_err(|e| format!("create_thread: {e}"))?;
+        // Project-less auto-created threads need the same default-workspace fix
+        // as `create_thread` so they don't inherit the process cwd.
+        crate::commands::threads::ensure_default_cwd_for_thread(state.inner(), &thread)?;
+        thread.id
     } else {
         input.thread_id
     };

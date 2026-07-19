@@ -54,12 +54,19 @@ const NOISE_DIRS: &[&str] = &[
     "venv",
 ];
 
-/// 返回应用当前工作目录，作为还没有项目根时的文件面板默认根目录。
+/// Returns the default workspace root (`~/.coco`) for project-less threads,
+/// as the file panel's fallback root when no project is active.
+///
+/// Previously this returned `std::env::current_dir()`, which for an installed
+/// Tauri app launched from a shortcut is often the install dir - the root
+/// cause of the "install dir as workspace" bug. The default workspace root is
+/// captured once at startup in `AppState` and never derives from the process
+/// cwd.
 #[tauri::command]
-pub async fn fs_get_workspace_root() -> Result<String, String> {
-    std::env::current_dir()
-        .map(|p| p.to_string_lossy().into_owned())
-        .map_err(|e| format!("failed to resolve current directory: {e}"))
+pub async fn fs_get_workspace_root(
+    state: tauri::State<'_, crate::AppState>,
+) -> Result<String, String> {
+    Ok(state.default_workspace_root.to_string_lossy().into_owned())
 }
 
 fn modified_ms(meta: &std::fs::Metadata) -> i64 {
