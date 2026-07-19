@@ -1,0 +1,44 @@
+# Default: text files use LF line endings on checkout, regardless of OS.
+* text=auto eol=lf
+
+# Explicit LF for source/config files.
+*.rs      text eol=lf
+*.toml    text eol=lf
+*.json    text eol=lf
+*.json5   text eol=lf
+*.yaml    text eol=lf
+*.yml     text eol=lf
+*.md      text eol=lf
+*.ts      text eol=lf
+*.tsx     text eol=lf
+*.js      text eol=lf
+*.mjs     text eol=lf
+*.cjs     text eol=lf
+*.jsx     text eol=lf
+*.html    text eol=lf
+*.css     text eol=lf
+*.sh      text eol=lf
+*.ps1     text eol=lf
+*.lock    text eol=lf
+
+# Windows-only scripts: keep CRLF so cmd.exe is happy.
+*.bat     text eol=crlf
+*.cmd     text eol=crlf
+
+# Treat as binary (never normalize).
+*.png     binary
+*.jpg     binary
+*.jpeg    binary
+*.gif     binary
+*.ico     binary
+*.icns    binary
+*.bmp     binary
+*.pdf     binary
+*.zip     binary
+*.gz      binary
+*.exe     binary
+*.dll     binary
+*.lib     binary
+*.so      binary
+*.dylib   binary
+*.wasm    binary
