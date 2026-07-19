@@ -130,6 +130,30 @@ export function ModelsPanel() {
     setNewModelId("");
   }
 
+  function addProvider() {
+    // 生成唯一 id：custom-<时间戳基36>，避开内置模板 id 与已有 provider id
+    const baseId = `custom-${Date.now().toString(36)}`;
+    let id = baseId;
+    let n = 1;
+    while (providers.some((p) => p.id === id)) {
+      id = `${baseId}-${n++}`;
+    }
+    const newProvider: ProviderConfig = {
+      id,
+      name: "新供应商",
+      providerType: "openai-compatible",
+      baseUrl: "",
+      apiKey: "",
+      apiKeyPresent: false,
+      enabled: true,
+      models: [],
+    };
+    setProviders((items) => [...items, newProvider]);
+    setSelectedId(id);
+    setTestResult(null);
+    setSyncError(null);
+  }
+
   async function fetchModels() {
     if (!selected) return;
     setFetching(true);
@@ -260,6 +284,17 @@ export function ModelsPanel() {
                 </button>
               );
             })}
+            <div className="px-2 pt-2">
+              <Button
+                size="sm"
+                variant="secondary"
+                icon={PlusIcon}
+                fullWidth
+                onClick={addProvider}
+              >
+                新增供应商
+              </Button>
+            </div>
           </Section>
         </div>
 

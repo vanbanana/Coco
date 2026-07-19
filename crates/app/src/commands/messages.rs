@@ -60,7 +60,7 @@ pub async fn send_message(
     });
 
     let result = engine
-        .send_message(resolved_id, input.content, event_tx)
+        .send_message(resolved_id, append_attachments(input.content, &input.attachments), event_tx)
         .await
         .map_err(|e| format!("Engine error: {e}"));
 
