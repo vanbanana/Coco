@@ -69,6 +69,29 @@ pub async fn send_message(
     result
 }
 
+/// Append dropped/pasted/attached file paths to the user message text as a
+/// delimited `<attachments>` block, so the agent can resolve them with
+/// `read_file` without any multimodal / content-parts plumbing.
+///
+/// The agent's `read_file` has no cwd sandbox and accepts absolute paths, so
+/// dropped/picked files are referenced in place (no copy into the workspace).
+/// Binary/image paths surface as a recoverable `read_file` tool error rather
+/// than an API 400 - the turn keeps going, unlike multimodal content parts on
+/// a non-vision model.
+///
+/// Empty `attachments` is a no-op to preserve the legacy single-text path.
+fn append_attachments(content: String, attachments: &[String]) -> String {
+    if attachments.is_empty() {
+        return content;
+    }
+    let list = attachments
+        .iter()
+        .map(|p| format!("- {p}"))
+        .collect::<Vec<_>>()
+        .join("\n");
+    format!("{content}\n\n<attachments>\n{list}\n</attachments>")
+}
+
 fn sync_thread_runtime_from_db(
     state: &tauri::State<'_, AppState>,
     thread_id: &str,
@@ -98,4 +121,35 @@ pub async fn abort_turn(
 ) -> Result<(), String> {
     state.engine.abort_turn(&thread_id);
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::append_attachments;
+
+    #[test]
+    fn append_attachments_noop_when_empty() {
+        // 空 attachments 必须原样返回 content，保持 legacy 单文本路径不变。
+        assert_eq!(append_attachments("hello".into(), &[]), "hello");
+        assert_eq!(append_attachments("".into(), &[]), "");
+    }
+
+    #[test]
+    fn append_attachments_formats_block() {
+        let out = append_attachments(
+            "读一下这个".into(),
+            &["C:\\a\\b.txt".into(), "/c/d.rs".into()],
+        );
+        assert_eq!(
+            out,
+            "读一下这个\n\n<attachments>\n- C:\\a\\b.txt\n- /c/d.rs\n</attachments>"
+        );
+    }
+
+    #[test]
+    fn append_attachments_with_empty_content() {
+        // 只发附件（无正文）也合法：content 为空，前面不残留空行。
+        let out = append_attachments("".into(), &["/x/y.png".into()]);
+        assert_eq!(out, "\n\n<attachments>\n- /x/y.png\n</attachments>");
+    }
 }
