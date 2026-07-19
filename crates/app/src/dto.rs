@@ -96,6 +96,7 @@ impl UsageStatsWindow {
 pub struct ThreadSummaryDto {
     pub id: String,
     pub title: String,
+    pub created_at: String, // RFC3339
     pub updated_at: String, // RFC3339
     pub message_count: u64,
     pub is_streaming: bool,
@@ -680,6 +681,7 @@ impl From<deepseek_state::ThreadSummary> for ThreadSummaryDto {
         Self {
             id: s.id,
             title: s.name.unwrap_or_else(|| "New chat".into()),
+            created_at: ms_to_rfc3339(s.created_at),
             updated_at: ms_to_rfc3339(s.updated_at),
             message_count: s.message_count,
             is_streaming: false, // P4: derived by frontend from stream events
@@ -734,6 +736,7 @@ mod tests {
         let dto = ThreadSummaryDto {
             id: "01H0000".into(),
             title: "test".into(),
+            created_at: "2026-05-28T12:00:00+00:00".into(),
             updated_at: "2026-05-28T12:00:00+00:00".into(),
             message_count: 5,
             is_streaming: false,

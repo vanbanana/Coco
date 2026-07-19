@@ -293,6 +293,7 @@ pub async fn create_thread(
     let summary = deepseek_state::ThreadSummary {
         id: thread.id.clone(),
         name: thread.name,
+        created_at: thread.created_at,
         updated_at: thread.updated_at,
         preview: None,
         is_pinned: false,

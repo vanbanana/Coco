@@ -79,7 +79,8 @@ export const MOCK_PROJECTS: ProjectSummary[] = [
 
 // ── Thread Summaries ─────────────────────────────────────────────────────
 
-export const MOCK_THREAD_SUMMARIES: ThreadSummary[] = [
+export const MOCK_THREAD_SUMMARIES: ThreadSummary[] = (
+  [
   {
     id: "thread-1",
     title: "Rust HTTP 服务器搭建",
@@ -201,7 +202,11 @@ export const MOCK_THREAD_SUMMARIES: ThreadSummary[] = [
     projectId: "proj-coco",
     providerId: "deepseek",
   },
-];
+] as Omit<ThreadSummary, "createdAt">[]).map((t) => ({
+  ...t,
+  // Mock 数据: createdAt 复用 updatedAt (mock 不模拟"创建早于最后活动"的语义).
+  createdAt: t.updatedAt,
+}));
 
 // ── Tool Calls ────────────────────────────────────────────────────────────
 

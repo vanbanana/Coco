@@ -426,6 +426,11 @@ export interface MessageUsage {
 export interface ThreadSummary {
   id: string;
   title: string;
+  /**
+   * 创建时间 (RFC3339). 用于侧栏按 YYYY-MM-DD 分组, 稳定不变;
+   * `updatedAt` 每发消息都会变, 不适合做日期归组.
+   */
+  createdAt: string;
   updatedAt: string;
   messageCount: number;
   isStreaming: boolean;
