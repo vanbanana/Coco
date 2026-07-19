@@ -638,9 +638,15 @@ export const useChatStore = create<ChatState>((set, get) => ({
     }
   },
 
-  sendMessage: async (threadId, content) => {
+  sendMessage: async (threadId, content, attachments) => {
     const trimmed = content.trim();
-    if (!trimmed) return;
+    // 先把 blob 附件落盘成 path（需要 threadId，此时必已存在）。
+    const paths = await resolveAttachmentPaths(threadId, attachments ?? []);
+    const haveAttachments = paths.length > 0;
+    if (!trimmed && !haveAttachments) return;
+    // 本地乐观回显：把附件路径以 `<attachments>` 块拼到文本末尾，与后端
+    // append_attachments 一致，UserMessage 据此渲染 chip。
+    const echoContent = haveAttachments ? appendAttachmentsBlock(trimmed, paths) : trimmed;
     const currentSummary = useSessionStore
       .getState()
       .threads.find((thread) => thread.id === threadId);
@@ -657,7 +663,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
           ...s.threadsById,
           [threadId]: {
             ...thread,
-            messages: [...thread.messages, localUserMessage(threadId, trimmed)],
+            messages: [...thread.messages, localUserMessage(threadId, echoContent)],
           },
         },
         pendingTurnByThread: { ...s.pendingTurnByThread, [threadId]: true },
@@ -694,11 +700,11 @@ export const useChatStore = create<ChatState>((set, get) => ({
         await agentClient.sendMessage({
           threadId,
           content: trimmed,
-          attachments: [],
+          attachments: paths,
         });
       }
     } catch (err) {
-      // sendMessage failure — 关掉 pending,把错误塞到一条本地 system msg
+      // sendMessage failure - 关掉 pending,把错误塞到一条本地 system msg
       const msg = err instanceof Error ? err.message : String(err);
       set((s) => {
         const thread = s.threadsById[threadId];
@@ -837,6 +843,14 @@ export const useChatStore = create<ChatState>((set, get) => ({
             const last = segs[segs.length - 1];
             if (last && last.kind === "text") {
               segs[segs.length - 1] = { ...last, text: last.text + e.delta };
+            } else if (last && last.kind === "reasoning" && e.delta.trim().length === 0) {
+              // 防御：reasoning 进行中，某些 provider 会在 content 通道偶发吐出
+              // 纯空白（空格/换行）delta。若照常新建空白 text 段，会插在
+              // reasoning 中间，使后续 reasoning delta 因 last 非 reasoning 而
+              // 另起新段，最终一段连贯思考被渲染成多个 ReasoningBlock
+              // （"思考过程中如有空格则会分开"）。此处直接丢弃空白 content，
+              // 不切断正在进行的 reasoning 段。
+              return m;
             } else {
               segs.push({ kind: "text", text: e.delta });
             }
@@ -1248,6 +1262,10 @@ export const useChatStore = create<ChatState>((set, get) => ({
         const last = segs[segs.length - 1];
         if (last?.kind === "text") {
           segs[segs.length - 1] = { ...last, text: last.text + e.delta };
+        } else if (last?.kind === "reasoning" && e.delta.trim().length === 0) {
+          // 同 applyContentDelta：reasoning 进行中丢弃纯空白 content，避免
+          // 切断 reasoning 段导致一段思考被渲染成多个块。
+          return m;
         } else {
           segs.push({ kind: "text", text: e.delta });
         }

@@ -6,23 +6,36 @@ import { useSettingsStore } from "@/stores/settingsStore";
 
 export interface ReasoningBlockProps {
   content: string;
-  /** 整条消息是否仍在流式输出中. */
+  /**
+   * 该 reasoning 段是否正在被流式产出（即「模型此刻正在思考」）。
+   * 仅控制「思考中…」扫光与「刚结束」折叠触发的判定。
+   * 与 `messageStreaming` 解耦：模型转入正文/工具后，本段虽不再产出，
+   * 但整条消息仍在流式 -> 扫光停，折叠抑制仍由 messageStreaming 接管。
+   */
   streaming?: boolean;
+  /**
+   * 整条消息是否仍在流式输出中。
+   * 控制折叠抑制（流式期间保持展开，避免内容跟在后面时过早折叠）
+   * 与折叠态预览文案的显示时机。
+   */
+  messageStreaming?: boolean;
 }
 
 /**
- * 思维链块 —— 去卡片化（对齐 Claude 桌面端）：折叠头一行（脑图标 + 文案 +
+ * 思维链块 -- 去卡片化（对齐 Claude 桌面端）：折叠头一行（脑图标 + 文案 +
  * chevron），展开后左竖线 + 缩进文本，无背板。
  *
  * 展开逻辑：
- *   - 流式进行中：始终展开，实时显示思考内容（扫光"思考中…"）。
- *   - 流式刚结束：若设置开启"完成后折叠"，延迟 600ms 折叠（给用户看完）。
+ *   - 流式进行中（messageStreaming）：始终展开，实时显示思考内容。
+ *   - 该段正在产出（streaming）：头部显示扫光"思考中…"。
+ *   - 该段刚结束（streaming true->false）：若设置开启"完成后折叠"，延迟 600ms 折叠。
  *   - 用户手动开/关后：尊重用户选择，不再自动改。
  *   - 折叠态：头部显示内容预览（不是空白）。
  */
 export function ReasoningBlock({
   content,
   streaming = false,
+  messageStreaming = false,
 }: ReasoningBlockProps) {
   const collapseOnComplete = useSettingsStore(
     (s) => s.ui.collapseReasoningOnComplete,
@@ -33,8 +46,8 @@ export function ReasoningBlock({
   const wasStreaming = useRef(streaming);
 
   useEffect(() => {
-    if (streaming && !userTouched.current) setOpen(true);
-  }, [streaming]);
+    if (messageStreaming && !userTouched.current) setOpen(true);
+  }, [messageStreaming]);
 
   useEffect(() => {
     const justFinished = wasStreaming.current && !streaming;
@@ -72,7 +85,7 @@ export function ReasoningBlock({
         ) : (
           <span className="text-sm font-medium shrink-0">思维过程</span>
         )}
-        {!open && !streaming && (
+        {!open && !messageStreaming && (
           <span className="text-text-tertiary text-xs truncate min-w-0">
             {preview(content)}
           </span>

@@ -200,7 +200,10 @@ function BrainstormMessage({ message }: { message: Message }) {
                 >
                   <ReasoningBlock
                     content={unit.text}
-                    streaming={message.isStreaming}
+                    // 扫光仅在该段为最后一段且消息仍在流式时显示；折叠抑制
+                    // 由 messageStreaming 接管，避免内容跟在后面时过早折叠。
+                    streaming={message.isStreaming && isLastReasoning(message, unit.index)}
+                    messageStreaming={message.isStreaming}
                   />
                 </div>
               );
@@ -236,6 +239,22 @@ function isLastText(message: Message, index: number): boolean {
     if (seg.kind === "text" && seg.text.trim().length > 0) {
       return i === index;
     }
+  }
+  return false;
+}
+
+/**
+ * 该 reasoning 单元是否是消息里最后一个非空段 -- 模型产出 reasoning 时
+ * segments 末尾必为 reasoning 段；转入正文/工具后即不再是，据此判定该段
+ * 是否仍在"思考中"，驱动 ReasoningBlock 的扫光。
+ */
+function isLastReasoning(message: Message, index: number): boolean {
+  for (let i = message.segments.length - 1; i >= 0; i--) {
+    const seg = message.segments[i];
+    if ((seg.kind === "text" || seg.kind === "reasoning") && seg.text.trim().length === 0) {
+      continue;
+    }
+    return i === index;
   }
   return false;
 }
