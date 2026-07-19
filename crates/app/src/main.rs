@@ -93,6 +93,10 @@ pub struct AppState {
     /// Coco data root (`%APPDATA%\coco` etc.) — for commands that read/write
     /// user files (output-styles, etc.) directly.
     pub data_root: std::path::PathBuf,
+    /// Default workspace root for project-less threads (`~/.coco`). Captured
+    /// once at startup so commands don't repeatedly re-resolve home. Never
+    /// the process cwd - see `CocoPaths::default_workspace_root`.
+    pub default_workspace_root: std::path::PathBuf,
     /// Per-thread prompt augmentation (Phase 2). Commands toggle the active
     /// output-style through it.
     pub prompt_augment: Arc<deepseek_core::memory::PromptAugment>,
@@ -240,6 +244,7 @@ fn main() {
                 // resolves to this value forever for the run.
                 session_start_ms: chrono::Utc::now().timestamp_millis(),
                 data_root: coco_paths.data_root().to_path_buf(),
+                default_workspace_root: coco_paths.default_workspace_root(),
                 prompt_augment: prompt_augment.clone(),
                 pty: Arc::new(commands::pty::PtyManager::new()),
                 brainstorm_runs: Arc::new(dashmap::DashMap::new()),
@@ -407,6 +412,11 @@ fn main() {
             commands::fs_get_workspace_root,
             commands::fs_list_directory,
             commands::fs_read_file,
+            // 附件输入：📎选择 / 粘贴文件路径 / 保存粘贴截图
+            commands::pick_attach_files,
+            commands::clipboard_read_file_paths,
+            commands::save_pasted_image,
+            commands::read_image_bytes,
             // 终端 PTY
             commands::pty_list,
             commands::pty_snapshot,

@@ -80,9 +80,20 @@ impl PtyManager {
             .map_err(|e| format!("创建 PTY 失败: {e}"))?;
 
         let mut cmd = CommandBuilder::new(default_shell());
-        let cwd_text = cwd.as_ref().map(|p| p.to_string_lossy().into_owned());
-        if let Some(cwd) = cwd.as_ref() {
-            cmd.cwd(cwd);
+        // Resolve cwd: caller-supplied > default workspace root (`~/.coco`).
+        // Never inherit the process cwd - for an installed Tauri app launched
+        // from a shortcut that is often the install dir. Mirrors
+        // `CocoPaths::default_workspace_root`.
+        let effective_cwd: Option<String> = cwd
+            .as_ref()
+            .map(|p| p.to_string_lossy().into_owned())
+            .or_else(|| {
+                dirs::home_dir().map(|h| h.join(".coco").to_string_lossy().into_owned())
+            });
+        let cwd_text = effective_cwd.clone();
+        if let Some(c) = &effective_cwd {
+            let _ = std::fs::create_dir_all(c);
+            cmd.cwd(c);
         }
 
         let child = pair

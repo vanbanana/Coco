@@ -15,6 +15,10 @@ import {
 import { SessionItem } from "./SessionItem";
 import { agentClient, type ProjectSummary, type ThreadSummary } from "@/api";
 import { cn } from "@/shared/lib/cn";
+import {
+  groupByDate,
+  isTodayKey,
+} from "@/shared/lib/time";
 
 /**
  * 项目化会话列表 — Codex 同款两层结构.
@@ -73,7 +77,9 @@ export function ProjectSessionList() {
         orphans.push(t);
       }
     }
-    return { byProject, orphans };
+    // 无项目对话按 createdAt 的 YYYY-MM-DD 分组 (今天在最上). 与"项目"分组并列.
+    const orphansByDate = groupByDate(orphans);
+    return { byProject, orphans, orphansByDate };
   }, [threads]);
 
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
@@ -246,20 +252,25 @@ export function ProjectSessionList() {
         />
       )}
 
-      {/* 无项目 */}
+      {/* 无项目 - 按 createdAt 的 YYYY-MM-DD 分组 */}
       {grouped.orphans.length > 0 && (
         <>
           <SectionHeader label="无项目" className="mt-4" />
           <div className="space-y-0.5">
-            {grouped.orphans.map((t) => (
-              <SessionItem
-                key={t.id}
-                thread={t}
-                active={t.id === activeThreadId}
-                menuOpen={openMenuId === t.id}
-                onClick={() => navigate({ page: "chat", threadId: t.id })}
-                onToggleMenu={() =>
-                  setOpenMenuId(openMenuId === t.id ? null : t.id)
+            {grouped.orphansByDate.map((group) => (
+              <DateGroup
+                key={group.date}
+                date={group.date}
+                items={group.items}
+                expanded={expanded[`__date:${group.date}`] ?? true}
+                activeThreadId={activeThreadId}
+                openMenuId={openMenuId}
+                onToggle={() =>
+                  toggle(`__date:${group.date}`)
+                }
+                onPickThread={(id) => navigate({ page: "chat", threadId: id })}
+                onToggleMenu={(id) =>
+                  setOpenMenuId(openMenuId === id ? null : id)
                 }
                 onCloseMenu={() => setOpenMenuId(null)}
               />
@@ -431,6 +442,74 @@ function ProjectGroup({
               />
             ))
           )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * 无项目会话的日期分组 (YYYY-MM-DD). 与项目分组外观一致, 但标题显示日期,
+ * 今天的那组额外标注"今天". 默认展开.
+ */
+interface DateGroupProps {
+  date: string;
+  items: ThreadSummary[];
+  expanded: boolean;
+  activeThreadId: string | null;
+  openMenuId: string | null;
+  onToggle: () => void;
+  onPickThread: (id: string) => void;
+  onToggleMenu: (id: string) => void;
+  onCloseMenu: () => void;
+}
+
+function DateGroup({
+  date,
+  items,
+  expanded,
+  activeThreadId,
+  openMenuId,
+  onToggle,
+  onPickThread,
+  onToggleMenu,
+  onCloseMenu,
+}: DateGroupProps) {
+  const todayLabel = isTodayKey(date);
+  return (
+    <div>
+      <button
+        onClick={onToggle}
+        className="w-full h-8 flex items-center gap-1.5 pl-2 pr-2 rounded-md transition-colors hover:bg-hover focus-ring"
+      >
+        <Icon
+          icon={expanded ? CaretDownIcon : CaretRightIcon}
+          size={11}
+          className="text-text-tertiary shrink-0"
+        />
+        <span className="text-xs font-mono tabular-nums text-text-tertiary shrink-0">
+          {date}
+        </span>
+        {todayLabel && (
+          <span className="text-[11px] text-brand shrink-0">今天</span>
+        )}
+        <span className="ml-auto text-xs text-text-tertiary font-mono tabular-nums shrink-0">
+          {items.length}
+        </span>
+      </button>
+      {expanded && (
+        <div className="mt-0.5 ml-3 pl-2 border-l border-border-subtle space-y-0.5">
+          {items.map((t) => (
+            <SessionItem
+              key={t.id}
+              thread={t}
+              active={t.id === activeThreadId}
+              menuOpen={openMenuId === t.id}
+              onClick={() => onPickThread(t.id)}
+              onToggleMenu={() => onToggleMenu(t.id)}
+              onCloseMenu={onCloseMenu}
+            />
+          ))}
         </div>
       )}
     </div>

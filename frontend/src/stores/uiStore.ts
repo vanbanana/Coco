@@ -52,13 +52,14 @@ const UI_STORAGE_KEY = "ds.ui.v1";
 
 type PersistedUi = Pick<
   UiState,
-  "theme" | "showBalanceInSidebar" | "showMessageCost"
+  "theme" | "permissionMode" | "showBalanceInSidebar" | "showMessageCost"
 >;
 
 function loadPersistedUi(): PersistedUi {
   if (typeof window === "undefined") {
     return {
       theme: "dark",
+      permissionMode: "default",
       showBalanceInSidebar: true,
       showMessageCost: false,
     };
@@ -66,6 +67,7 @@ function loadPersistedUi(): PersistedUi {
   try {
     return {
       theme: "dark",
+      permissionMode: "default",
       showBalanceInSidebar: true,
       showMessageCost: false,
       ...JSON.parse(localStorage.getItem(UI_STORAGE_KEY) || "{}"),
@@ -73,6 +75,7 @@ function loadPersistedUi(): PersistedUi {
   } catch {
     return {
       theme: "dark",
+      permissionMode: "default",
       showBalanceInSidebar: true,
       showMessageCost: false,
     };
@@ -109,8 +112,11 @@ export const useUiStore = create<UiState>((set) => ({
   setCurrentThinkingEffort: (currentThinkingEffort) =>
     set({ currentThinkingEffort }),
 
-  permissionMode: "default",
-  setPermissionMode: (permissionMode) => set({ permissionMode }),
+  permissionMode: persistedUi.permissionMode,
+  setPermissionMode: (permissionMode) => {
+    set({ permissionMode });
+    savePersistedUi({ permissionMode });
+  },
 
   autoScroll: true,
   setAutoScroll: (autoScroll) => set({ autoScroll }),

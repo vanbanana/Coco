@@ -143,8 +143,9 @@ export function ChatPage({ threadId }: ChatPageProps) {
           {/* 结构化问答面板 — 紧贴输入框上沿浮出，无 pending 时不渲染 */}
           <QuestionPanel threadId={threadId} />
           <ComposeBar
+            threadId={threadId}
             streaming={streaming}
-            onSend={(text) => void sendMessage(threadId, text)}
+            onSend={(text, attachments) => void sendMessage(threadId, text, attachments)}
             onStop={() => void abortTurn(threadId)}
           />
         </div>

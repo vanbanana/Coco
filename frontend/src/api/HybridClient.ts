@@ -258,6 +258,35 @@ export class HybridClient implements AgentClient {
       this.mock.deleteProject(projectId),
     );
 
+  // ── 附件输入 ───────────────────────────────────────────────────────────
+  pickAttachFiles = (): Promise<string[]> =>
+    this.invokeCmd(
+      "pickAttachFiles",
+      () => this.tauri.pickAttachFiles(),
+      () => this.mock.pickAttachFiles(),
+    );
+
+  clipboardReadFilePaths = (): Promise<string[]> =>
+    this.invokeCmd(
+      "clipboardReadFilePaths",
+      () => this.tauri.clipboardReadFilePaths(),
+      () => this.mock.clipboardReadFilePaths(),
+    );
+
+  savePastedImage = (threadId: string, pngBytes: Uint8Array): Promise<string> =>
+    this.invokeCmd(
+      "savePastedImage",
+      () => this.tauri.savePastedImage(threadId, pngBytes),
+      () => this.mock.savePastedImage(threadId, pngBytes),
+    );
+
+  readImageBytes = (path: string): Promise<Uint8Array> =>
+    this.invokeCmd(
+      "readImageBytes",
+      () => this.tauri.readImageBytes(path),
+      () => this.mock.readImageBytes(path),
+    );
+
   sendMessage = (input: SendMessageInput): Promise<void> =>
     this.invokeCmd("sendMessage", () => this.tauri.sendMessage(input), () =>
       this.mock.sendMessage(input),
