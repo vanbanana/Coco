@@ -12,7 +12,7 @@
 
 | 里程碑 | 优先级 | 任务数 | 完成 | 状态 |
 |---|---|---|---|---|
-| M1 空壳与死按钮 | P0 | 7 | 0/7 | 未开始 |
+| M1 空壳与死按钮 | P0 | 7 | 1/7 | 进行中 |
 | M2 设置面板「开发中」项 | P1 | 7 | 0/7 | 未开始 |
 | M3 孤儿命令接线 | P1 | 5 | 0/5 | 未开始 |
 | M4 功能残缺补全 | P2 | 6 | 0/6 | 未开始 |
@@ -27,12 +27,12 @@
 > 目标：用户触达的每个 workspace/顶栏/欢迎页/输入栏控件都有效，无空 `onClick`、无无说明的 `disabled`。
 
 ### M1-T1 · 修复设置面板 tab 路由错位（provider↔models 互换）
-- [ ] **任务**：`frontend/src/features/settings/SettingsPage.tsx:37-40` 把 `provider` 映射到 `ModelsPanel`、`models` 映射到 `WebSearchPanel`，且 `SettingsSidebar.tsx:33-44` 标签也跟着错位。修正为：`provider` -> 供应商配置（API Key/BaseURL），`models` -> 模型列表管理。决定 `ProviderPanel`（孤儿）去留：若 `ModelsPanel` 已能配 Key/BaseURL，则删除 `ProviderPanel.tsx` 并清理 `settingsStore` 中其专属逻辑；否则恢复 `provider`->`ProviderPanel` 路由。
-- [ ] **检验点**：
-  - `cd frontend && npm run build` 通过（`tsc -b` 无错）。
-  - 手动验证：点侧栏「模型供应商」进入的是含 API Key/BaseURL 输入的面板；点「模型」进入的是模型列表管理面板。
-  - `grep -rn "ProviderPanel" frontend/src` 确认无悬空引用（或已删除）。
-- [ ] 完成：____（commit ____
+- [x] **任务**：经代码核实，审计前提不成立——`ModelsPanel.tsx` 本就含 API Key/BaseURL/类型/测试/同步/模型列表全功能（345-441 行），`provider` tab 打开它是**正确**的；`models` tab 打开 `WebSearchPanel`，侧栏标签「联网搜索」也相符。真实问题仅是孤儿 `ProviderPanel.tsx`（零引用死代码，功能已被 ModelsPanel 覆盖并超越）。删除孤儿组件；`settingsStore` 的 provider 字段保留（耦合在 load/syncToBackend 公共路径，删除风险高收益低）。
+- [x] **检验点**：
+  - `cd frontend && npm run build` 通过（`✓ built in 9.97s`，tsc -b 无错）。
+  - 代码核实：`provider` tab -> ModelsPanel 含 API Key/BaseURL（`ModelsPanel.tsx:345-373`）；`models` tab -> WebSearchPanel（标签「联网搜索」）。
+  - `grep -rn "ProviderPanel" frontend/src` 无结果（已删除，无悬空引用）。
+- [x] 完成：2026-07-24（commit 待提交）
 
 ### M1-T2 · BrowserView 接真实网页渲染或明确降级
 - [ ] **任务**：`frontend/src/features/workspace/views/BrowserView.tsx:9-33` 三个按钮（刷新/地址栏/打开）全无 `onClick`，正文「原型阶段不渲染实际网页」。决策二选一：(a) 接 Tauri 的 webview/`shell` 插件或内嵌 iframe 实现真实导航；(b) 若短期内不做浏览器，改为明确的「该面板暂未规划」提示并移除三个假按钮，避免误导。**推荐 (b)** 作为 P0，把 (a) 列为 P3。
