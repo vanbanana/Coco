@@ -536,7 +536,14 @@ pub fn client_for_provider_id(provider_id: &str) -> Option<DeepSeekClient> {
     let key = p
         .api_key
         .filter(|s| !s.is_empty())
-        .unwrap_or_else(|| "placeholder".into());
+        .unwrap_or_else(|| {
+            tracing::warn!(
+                provider = %provider_id,
+                "API Key 未配置: 请在设置页填入该供应商的 API Key. \
+                 发送消息时会返回 401 认证错误."
+            );
+            "placeholder".into()
+        });
     DeepSeekClient::new(DeepSeekClientConfig {
         api_key: key,
         base_url: p.base_url,

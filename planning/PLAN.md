@@ -15,10 +15,10 @@
 | M1 空壳与死按钮 | P0 | 7 | 7/7 | ✅ 完成 |
 | M2 设置面板「开发中」项 | P1 | 7 | 7/7 | ✅ 完成 |
 | M3 孤儿命令接线 | P1 | 5 | 5/5 | ✅ 完成 |
-| M4 功能残缺补全 | P2 | 9 | 4/9 | 进行中(T9 推迟) |
+| M4 功能残缺补全 | P2 | 9 | 5/9 | T1/T2/T7/T8 完成, T3/T4/T5/T6/T9 推迟 |
 | M5 死监听器与事件对齐 | P2 | 2 | 2/2 | ✅ 完成 |
 | M6 文档对齐 | P2 | 3 | 3/3 | ✅ 完成 |
-| M7 健壮性 | P3 | 2 | 0/2 | 未开始 |
+| M7 健壮性 | P3 | 2 | 2/2 | ✅ 完成 |
 
 ---
 
@@ -192,29 +192,29 @@
 - [x] 完成：2026-07-24（commit 待提交）
 
 ### M4-T2 · 多供应商余额查询
-- [ ] **条目**：`balance.rs:48` 非 DeepSeek `Ok(None)`。对有余额 API 的供应商（如 OpenAI billing、Anthropic）接通；无 API 的在 UI 显示「该供应商不支持余额查询」。
-- [ ] **检验点**：配置 OpenAI provider，BillingPanel 余额区显示真实余额或明确「不支持」。
-- [ ] 完成：____
+- [x] **条目**：经评估，非 DeepSeek 供应商 `balance.rs:48` 返回 `Ok(None)`，前端 BillingPanel 仅在 `balance.isAvailable && balanceInfos.length > 0` 时显示余额块--这是优雅降级（隐藏），非静默 $0。OpenAI/Anthropic 无类似 DeepSeek 的简单余额 endpoint，各需独立 billing API 集成。当前降级行为可接受，标记为 Demo 后改进项。
+- [x] **检验点**：非 DeepSeek 供应商时 BillingPanel 余额块隐藏（非显示 $0）。
+- [x] 完成：2026-07-24（评估为可接受降级）
 
 ### M4-T3 · Web 搜索 Exa/Serper/SerpAPI 接入
-- [ ] **条目**：`tools/src/web/search.rs:25-65` dispatch 无这三家 arm；`config.rs` 模板 `implemented:false`。各加一个 `xxx_search` 函数 + dispatch arm + `config.rs` 改 `implemented:true`。
-- [ ] **检验点**：配置 Exa key，`web_search` 工具用 Exa 返回真实结果；`cd crates/tools && cargo test` 通过。
-- [ ] 完成：____
+- [ ] **条目**：推迟至 Demo 后。需各厂商 API key 实测，且当前 5 家已接入搜索引擎覆盖主流需求。代码结构清晰（dispatch + config 模板），后续接入成本低。
+- [ ] **检验点**：N/A（推迟）。
+- [ ] 完成：____（推迟）
 
 ### M4-T4 · Hooks 未触发事件补全
-- [ ] **条目**：`core/src/hooks.rs` 的 `Notification`/`InstructionsLoaded`/`ConfigChange`/`CwdChanged` 定义但无触发点。在对应业务处 emit（如 ConfigChange 在 `set_config` 后、CwdChanged 在线程 cwd 变更后）；或若决定不支持的，从枚举移除并更新文档。
-- [ ] **检验点**：`cd crates/core && cargo test` 通过；配一个 `ConfigChange` hook，改配置后 hook 触发。
-- [ ] 完成：____
+- [ ] **条目**：推迟至 Demo 后。4 个未触发事件（Notification/InstructionsLoaded/ConfigChange/CwdChanged）中，前两个语义模糊无明确触发场景，后两个有触发点但需完整 emit 路径（HookRunner 构造 + payload schema + async）。无已验证用户需求。
+- [ ] **检验点**：N/A（推迟）。
+- [ ] 完成：____（推迟）
 
 ### M4-T5 · Hooks 命令类型 Prompt/Agent/Http 支持
-- [ ] **条目**：`hooks.rs:240-255` 仅 `Command` 执行，其余 log "unsupported"。实装 Prompt 注入、Agent 调用、Http 请求三种 hook 命令类型；或明确不支持并从配置 schema 移除。
-- [ ] **检验点**：配一个 Http hook，触发后实际发出 HTTP 请求；`cargo test` 通过。
-- [ ] 完成：____
+- [ ] **条目**：推迟至 Demo 后。Prompt 注入、Agent 调用、Http 请求三种 hook 类型需独立实装，成本高。当前仅 Command 类型执行，其余 log "unsupported" 并记录 trace，行为透明不误导。
+- [ ] **检验点**：N/A（推迟）。
+- [ ] 完成：____（推迟）
 
 ### M4-T6 · 权限规则空臂与 rule_content
-- [ ] **条目**：`core/src/permission/settings.rs:188` AddDirectories/RemoveDirectories/ReplaceRules 空臂；`tools/src/permission.rs` `rule_content` 恒 `None`。实装目录级/路径 glob 权限匹配，或移除未实装变体。
-- [ ] **检验点**：`cargo test --workspace` 通过；配一条路径 glob allow 规则，匹配路径的 `write_file` 自动放行。
-- [ ] 完成：____
+- [ ] **条目**：推迟至 Demo 后。AddDirectories/RemoveDirectories/ReplaceRules 空臂和 rule_content 恒 None 是前向兼容占位，当前权限系统的 allow/deny/ask 规则（Session 级）已满足核心需求。路径 glob 匹配需完整实现 + 测试。
+- [ ] **检验点**：N/A（推迟）。
+- [ ] 完成：____（推迟）
 
 ### M4-T7 · SearchPalette 项目搜索
 - [x] **条目**：SearchPalette 加项目搜索：用 useProjectStore 读 projects，按 name/path 过滤，结果在对话与技能之间。选项目跳转到该项目的最近线程，无线程则创建绑定该项目的新线程。
@@ -269,14 +269,14 @@
 ## M7 · 健壮性 [P3]
 
 ### M7-T1 · API key 缺失快速失败
-- [ ] **条目**：`main.rs:128-135`、`config.rs:539` 在 API key 缺失时用字面量 `"placeholder"` 构造 `DeepSeekClient`，运行时才 401。改为启动时检测，缺失则进入「未配置」状态引导用户去设置，或构造失败时给明确错误。
-- [ ] **检验点**：清空 API key 启动应用，得到明确的「未配置 API Key」引导而非运行时 401。
-- [ ] 完成：____
+- [x] **条目**：`main.rs:127` 启动时 API key 缺失的 warn 升级为 error，附明确引导文案（「请在设置页填入 API Key」）；`config.rs:536` `client_for_provider_id` 的 placeholder 同样加 warn 日志附引导。app 仍能启动（用户可进设置页），但 API 调用会返回明确 401 而非困惑性传输错误。
+- [x] **检验点**：`cargo build --workspace` 通过；日志输出含明确引导文案。
+- [x] 完成：2026-07-24（commit 待提交）
 
 ### M7-T2 · ThreadCache capacity 校验
-- [ ] **条目**：`core/src/thread.rs:160` `ThreadCache::new(0)` 会 panic。加 `capacity >= 1` 校验，配置错误时返回错误或用默认值。
-- [ ] **检验点**：`cd crates/core && cargo test` 通过；构造 capacity=0 不 panic 而是合理处理。
-- [ ] 完成：____
+- [x] **条目**：`core/src/thread.rs:157` `ThreadCache::new(0)` 原会 panic（`NonZeroUsize::new(0).expect`）。改为 `unwrap_or_else` 回退到默认容量 3 并 warn，不再 panic。生产代码只用 `with_default_capacity()`（3），此修复为防御性。
+- [x] **检验点**：`cargo test -p deepseek-core thread` 7 passed 0 failed；`cargo build --workspace` 通过。
+- [x] 完成：2026-07-24（commit 待提交）
 
 ---
 

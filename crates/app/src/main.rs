@@ -125,7 +125,13 @@ fn main() {
         .unwrap_or_else(|| "https://api.deepseek.com".to_string());
 
     let client = if api_key.is_empty() {
-        tracing::warn!("DEEPSEEK_API_KEY is not set; API calls will fail.");
+        tracing::error!(
+            "未配置 API Key: 请在设置页「模型供应商」填入 DeepSeek API Key, \
+             或设置 DEEPSEEK_API_KEY 环境变量. 在此之前发送消息会返回 401 认证错误."
+        );
+        // Construct with a sentinel so the app still starts (user can open
+        // settings), but every API call will fail with a clear 401 rather than
+        // a confusing transport error.
         DeepSeekClient::new(DeepSeekClientConfig {
             api_key: "placeholder".into(),
             base_url: base_url.clone(),

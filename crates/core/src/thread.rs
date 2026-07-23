@@ -153,12 +153,18 @@ pub struct ThreadCache {
 }
 
 impl ThreadCache {
-    /// New cache with `capacity` slots. Panics if capacity is 0.
+    /// New cache with `capacity` slots. If capacity is 0 (misconfigured),
+    /// falls back to the default capacity (3) instead of panicking.
     pub fn new(capacity: usize) -> Self {
+        let cap = NonZeroUsize::new(capacity).unwrap_or_else(|| {
+            tracing::warn!(
+                capacity,
+                "ThreadCache capacity must be > 0; falling back to default (3)"
+            );
+            NonZeroUsize::new(3).expect("3 is non-zero")
+        });
         Self {
-            inner: Mutex::new(LruCache::new(
-                NonZeroUsize::new(capacity).expect("capacity must be > 0"),
-            )),
+            inner: Mutex::new(LruCache::new(cap)),
         }
     }
 
