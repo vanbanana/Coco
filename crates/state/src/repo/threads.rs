@@ -50,6 +50,10 @@ pub struct ThreadSummary {
     pub id: String,
     /// Display name.
     pub name: Option<String>,
+    /// Creation timestamp (unix ms). Stable across the thread's lifetime -
+    /// used for date-based grouping in the sidebar, unlike `updated_at`
+    /// which shifts on every message.
+    pub created_at: i64,
     /// Last activity (unix ms).
     pub updated_at: i64,
     /// Last message preview.
@@ -58,9 +62,9 @@ pub struct ThreadSummary {
     pub is_pinned: bool,
     /// Message count for the badge.
     pub message_count: u64,
-    /// Provider id (e.g. "deepseek").
+    /// Provider id (e.g. “deepseek”).
     pub provider_id: String,
-    /// 所属项目 ID；为空时显示在“无项目”。
+    /// 所属项目 ID；为空时显示在”无项目”。
     pub project_id: Option<String>,
 }
 
@@ -197,7 +201,7 @@ impl<'a> ThreadRepo<'a> {
     pub fn list(&self) -> Result<Vec<ThreadSummary>, DbError> {
         let conn = self.db.conn();
         let mut stmt = conn.prepare(
-            "SELECT t.id, t.name, t.updated_at, t.preview, t.is_pinned, t.provider_id, t.project_id,
+            "SELECT t.id, t.name, t.created_at, t.updated_at, t.preview, t.is_pinned, t.provider_id, t.project_id,
                     (SELECT COUNT(*) FROM messages m WHERE m.thread_id = t.id) AS msg_count
              FROM threads t
              WHERE t.status = 'active' AND t.parent_thread_id IS NULL
@@ -208,12 +212,13 @@ impl<'a> ThreadRepo<'a> {
                 Ok(ThreadSummary {
                     id: row.get(0)?,
                     name: row.get(1)?,
-                    updated_at: row.get(2)?,
-                    preview: row.get(3)?,
-                    is_pinned: row.get::<_, i64>(4)? != 0,
-                    provider_id: row.get(5)?,
-                    project_id: row.get(6)?,
-                    message_count: row.get::<_, i64>(7)? as u64,
+                    created_at: row.get(2)?,
+                    updated_at: row.get(3)?,
+                    preview: row.get(4)?,
+                    is_pinned: row.get::<_, i64>(5)? != 0,
+                    provider_id: row.get(6)?,
+                    project_id: row.get(7)?,
+                    message_count: row.get::<_, i64>(8)? as u64,
                 })
             })?
             .collect::<rusqlite::Result<Vec<_>>>()?;
@@ -225,7 +230,7 @@ impl<'a> ThreadRepo<'a> {
         let pattern = format!("%{}%", query.to_lowercase());
         let conn = self.db.conn();
         let mut stmt = conn.prepare(
-            "SELECT t.id, t.name, t.updated_at, t.preview, t.is_pinned, t.provider_id, t.project_id,
+            "SELECT t.id, t.name, t.created_at, t.updated_at, t.preview, t.is_pinned, t.provider_id, t.project_id,
                     (SELECT COUNT(*) FROM messages m WHERE m.thread_id = t.id)
              FROM threads t
              WHERE t.status = 'active'
@@ -237,12 +242,13 @@ impl<'a> ThreadRepo<'a> {
                 Ok(ThreadSummary {
                     id: row.get(0)?,
                     name: row.get(1)?,
-                    updated_at: row.get(2)?,
-                    preview: row.get(3)?,
-                    is_pinned: row.get::<_, i64>(4)? != 0,
-                    provider_id: row.get(5)?,
-                    project_id: row.get(6)?,
-                    message_count: row.get::<_, i64>(7)? as u64,
+                    created_at: row.get(2)?,
+                    updated_at: row.get(3)?,
+                    preview: row.get(4)?,
+                    is_pinned: row.get::<_, i64>(5)? != 0,
+                    provider_id: row.get(6)?,
+                    project_id: row.get(7)?,
+                    message_count: row.get::<_, i64>(8)? as u64,
                 })
             })?
             .collect::<rusqlite::Result<Vec<_>>>()?;

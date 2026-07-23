@@ -67,6 +67,11 @@ export const CONTRACT_STATUS: Record<EndpointKey, ContractStatus> = {
   createProject: "connected",
   updateProject: "connected",
   deleteProject: "connected",
+  // 附件输入：📎选择 / 粘贴文件路径 / 粘贴截图落盘 / 读图片字节
+  pickAttachFiles: "connected",
+  clipboardReadFilePaths: "connected",
+  savePastedImage: "connected",
+  readImageBytes: "connected",
   // Conversation (3) — 全部 P4 实化
   sendMessage: "connected",
   startBrainstorm: "connected",

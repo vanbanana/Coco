@@ -23,7 +23,7 @@ serde_json.workspace = true
 rfd = "0.15"
 portable-pty = "0.8"
 reqwest.workspace = true
-tauri = { version = "2", features = ["devtools"] }
+tauri = { version = "2", features = [ "devtools"] }
 tokio.workspace = true
 tokio-util.workspace = true
 tracing.workspace = true
@@ -35,7 +35,16 @@ custom-protocol = ["tauri/custom-protocol"]
 
 # PERF-1: WebView2 runtime memory control (MemoryUsageTargetLevel) needs the
 # COM bindings. Versions pinned to match what tauri 2 pulls in transitively
-# (webview2-com 0.38 → windows 0.61) so the COM types are interoperable.
+# (webview2-com 0.38 -> windows 0.61) so the COM types are interoperable.
+#
+# CF_HDROP 剪贴板读取（粘贴文件路径）需要 UI_Shell / System_DataExchange /
+# System_Ole 三个 feature。Foundation 已被 webview2-com 拉入，这里显式声明
+# 避免依赖传递 feature 的脆弱性。
 [target.'cfg(windows)'.dependencies]
 webview2-com = "0.38"
-windows = { version = "0.61", features = ["Win32_Foundation"] }
+windows = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_UI_Shell",
+    "Win32_System_DataExchange",
+    "Win32_System_Ole",
+] }

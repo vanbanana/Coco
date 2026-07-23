@@ -426,6 +426,11 @@ export interface MessageUsage {
 export interface ThreadSummary {
   id: string;
   title: string;
+  /**
+   * 创建时间 (RFC3339). 用于侧栏按 YYYY-MM-DD 分组, 稳定不变;
+   * `updatedAt` 每发消息都会变, 不适合做日期归组.
+   */
+  createdAt: string;
   updatedAt: string;
   messageCount: number;
   isStreaming: boolean;
@@ -812,6 +817,18 @@ export interface SendMessageInput {
   content: string;
   attachments: string[];
 }
+
+/**
+ * 输入框里的附件项（前端层中间态，不进后端 DTO）。
+ *
+ * - `path`：已有绝对路径（📎选择 / 拖入 / 粘贴文件 / 已落盘的截图）。发送
+ *   时直接进消息的 `<attachments>` 块，Agent 用 read_file 读取。
+ * - `blob`：仅粘贴截图且当前还没有线程 id（WelcomePage 首发场景）时存在。
+ *   先在内存里存 blob，等父组件 createThread 后落盘、转成 path 再发出。
+ */
+export type Attachment =
+  | { kind: "path"; path: string; name: string }
+  | { kind: "blob"; blob: Blob; name: string };
 
 export interface StartBrainstormInput {
   threadId: string;

@@ -185,6 +185,22 @@ export class TauriAgentClient implements AgentClient {
     return invoke<void>("delete_project", { projectId });
   }
 
+  // ── 附件输入 ───────────────────────────────────────────────────────────
+  pickAttachFiles(): Promise<string[]> {
+    return invoke<string[]>("pick_attach_files");
+  }
+  clipboardReadFilePaths(): Promise<string[]> {
+    return invoke<string[]>("clipboard_read_file_paths");
+  }
+  savePastedImage(threadId: string, pngBytes: Uint8Array): Promise<string> {
+    // Tauri 2 把 Uint8Array <-> Vec<u8> 自动桥接。注意传数组的拷贝，截图一般不大。
+    return invoke<string>("save_pasted_image", { threadId, pngBytes });
+  }
+  readImageBytes(path: string): Promise<Uint8Array> {
+    // Tauri 2 把 Rust Vec<u8> 返回值桥接成 Uint8Array。
+    return invoke<Uint8Array>("read_image_bytes", { path });
+  }
+
   // ── Conversation ────────────────────────────────────────────────────────
   sendMessage(input: SendMessageInput): Promise<void> {
     return invoke<void>("send_message", { input });

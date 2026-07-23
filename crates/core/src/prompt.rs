@@ -189,7 +189,15 @@ If you can say it in one sentence, do not use three. This does not apply to code
 fn environment_block(cwd: Option<&Path>) -> String {
     let cwd_str = cwd
         .map(|p| p.to_string_lossy().into_owned())
-        .unwrap_or_else(|| "(not set)".to_string());
+        .unwrap_or_else(|| {
+            // When no thread cwd is set, point the model at the default
+            // workspace root rather than "(not set)". "(not set)" nudged the
+            // model toward relative paths that then landed in the process cwd
+            // (install dir). Showing a real path keeps file ops in user space.
+            dirs::home_dir()
+                .map(|h| h.join(".coco").to_string_lossy().into_owned())
+                .unwrap_or_else(|| "(not set)".to_string())
+        });
     let os = std::env::consts::OS;
     let date = chrono::Utc::now().format("%Y-%m-%d");
     format!(

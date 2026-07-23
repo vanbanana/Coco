@@ -346,7 +346,24 @@ impl Tool for RunCommandTool {
         let effective_timeout = Duration::from_secs(timeout_secs);
 
         let mut cmd = build_shell_command(&args.command);
-        if let Some(cwd) = &args.cwd {
+        // Resolve cwd with priority: explicit per-call arg > thread cwd >
+        // default workspace root (`~/.coco`). Never inherit the process cwd:
+        // for an installed Tauri app launched from a shortcut that is often
+        // the install dir (the root cause of the "install dir as workspace"
+        // bug). The default workspace root mirrors
+        // `CocoPaths::default_workspace_root`.
+        let effective_cwd: Option<String> = args
+            .cwd
+            .clone()
+            .or_else(|| ctx.cwd.as_ref().map(|p| p.to_string_lossy().into_owned()))
+            .or_else(|| {
+                dirs::home_dir().map(|h| h.join(".coco").to_string_lossy().into_owned())
+            });
+        if let Some(cwd) = &effective_cwd {
+            // The path may not exist yet (e.g. a fresh default workspace root
+            // before any thread created a subdir). Best-effort create; if it
+            // fails the spawn below will surface a clear OS error.
+            let _ = std::fs::create_dir_all(cwd);
             cmd.current_dir(cwd);
         }
         // CRITICAL: ensures the spawned shell is killed if this future is

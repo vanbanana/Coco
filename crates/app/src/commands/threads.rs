@@ -1,5 +1,7 @@
 //! Thread CRUD + search + export commands.
 
+use std::path::PathBuf;
+
 use chrono::{DateTime, Utc};
 use deepseek_state::{MessageRepo, ThreadInsert, ThreadRepo, ThreadUpdate, UsageRepo};
 
@@ -8,6 +10,54 @@ use crate::dto::{
     ThreadSummaryDto, ToolCallDto, UpdateThreadInput,
 };
 use crate::AppState;
+
+/// If `thread` has no project and no cwd, assign it a default workspace dir
+/// under `<default_workspace_root>/<YYYY-MM-DD>/<thread_id>/` (created on
+/// disk) and persist that path as the thread's `cwd`.
+///
+/// This is the single fix for the "install dir as workspace" bug: project-less
+/// threads previously left `cwd = None`, and downstream shell/pty/fs code
+/// fell back to the process cwd (the install dir for an installed Tauri app
+/// launched from a shortcut). Pinning a real directory here removes that
+/// fallback path entirely.
+///
+/// - `date` is local-time `%Y-%m-%d` captured at creation, so "today" stays
+///   stable for the thread's lifetime (a thread created on the 19th keeps the
+///   19th's dir even when reopened on the 20th).
+/// - Idempotent: if `thread.cwd` is already `Some`, this is a no-op.
+/// - Returns `Ok(())` even when the project guard doesn't apply; only IO/DB
+///   errors propagate.
+pub(crate) fn ensure_default_cwd_for_thread(
+    state: &AppState,
+    thread: &deepseek_state::Thread,
+) -> Result<(), String> {
+    if thread.project_id.is_some() || thread.cwd.is_some() {
+        return Ok(());
+    }
+    let date = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let dir: PathBuf = state
+        .default_workspace_root
+        .join(&date)
+        .join(&thread.id);
+    std::fs::create_dir_all(&dir)
+        .map_err(|e| format!("create default workspace dir {}: {e}", dir.display()))?;
+    let repo = ThreadRepo::new(state.db.as_ref());
+    repo.update(
+        &thread.id,
+        ThreadUpdate {
+            cwd: Some(Some(dir.to_string_lossy().into_owned())),
+            ..Default::default()
+        },
+    )
+    .map_err(|e| format!("persist default cwd: {e}"))?;
+    tracing::info!(
+        thread_id = %thread.id,
+        dir = %dir.display(),
+        "assigned default workspace dir to project-less thread"
+    );
+    Ok(())
+}
+
 
 /// Error-prefixes used to infer a historical tool card's status. ChatMessage
 /// carries no is_error flag (see engine `append_tool_result_msg`), so we
@@ -237,9 +287,13 @@ pub async fn create_thread(
             project_id: input.project_id,
         })
         .map_err(|e| e.to_string())?;
+    // Project-less threads get a default workspace dir so they never fall back
+    // to the process cwd. See `ensure_default_cwd_for_thread`.
+    ensure_default_cwd_for_thread(state.inner(), &thread)?;
     let summary = deepseek_state::ThreadSummary {
         id: thread.id.clone(),
         name: thread.name,
+        created_at: thread.created_at,
         updated_at: thread.updated_at,
         preview: None,
         is_pinned: false,

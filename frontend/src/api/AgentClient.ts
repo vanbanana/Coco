@@ -105,6 +105,16 @@ export interface AgentClient {
   updateProject(input: UpdateProjectInput): Promise<void>;
   deleteProject(projectId: string): Promise<void>;
 
+  // ── 附件输入（📎选择 / 粘贴文件 / 粘贴截图）─────────────────────────────
+  /** 📎 按钮：原生多选文件对话框，返回选中的绝对路径列表（取消时为空）。 */
+  pickAttachFiles(): Promise<string[]>;
+  /** 读取剪贴板里资源管理器复制的文件路径（Win32 CF_HDROP）。非文件则返回空。 */
+  clipboardReadFilePaths(): Promise<string[]>;
+  /** 把粘贴的截图 PNG 字节落到线程 workspace，返回落盘后的绝对路径。 */
+  savePastedImage(threadId: string, pngBytes: Uint8Array): Promise<string>;
+  /** 读取图片文件字节给前端做缩略图/预览（绕开 asset 协议 scope 问题）。 */
+  readImageBytes(path: string): Promise<Uint8Array>;
+
   // ── Conversation ────────────────────────────────────────────────────────
   sendMessage(input: SendMessageInput): Promise<void>;
   startBrainstorm(input: StartBrainstormInput): Promise<StartBrainstormResult>;
@@ -264,6 +274,10 @@ export const COMMAND_KEYS = [
   "createProject",
   "updateProject",
   "deleteProject",
+  "pickAttachFiles",
+  "clipboardReadFilePaths",
+  "savePastedImage",
+  "readImageBytes",
   "sendMessage",
   "startBrainstorm",
   "continueBrainstorm",

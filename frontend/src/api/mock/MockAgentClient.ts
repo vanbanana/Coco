@@ -151,10 +151,12 @@ export class MockAgentClient implements AgentClient {
 
   async createThread(input?: CreateThreadInput): Promise<ThreadSummary> {
     await delay();
+    const now = new Date().toISOString();
     return {
       id: `thread-${Date.now()}`,
       title: "新对话",
-      updatedAt: new Date().toISOString(),
+      createdAt: now,
+      updatedAt: now,
       messageCount: 0,
       isStreaming: false,
       isPinned: false,
@@ -213,6 +215,24 @@ export class MockAgentClient implements AgentClient {
 
   async deleteProject(_projectId: string): Promise<void> {
     await delay();
+  }
+
+  // ── 附件输入（mock：复制粘贴不模拟真实剪贴板，给空 / 假路径）──────────────
+  async pickAttachFiles(): Promise<string[]> {
+    await delay();
+    return [];
+  }
+  async clipboardReadFilePaths(): Promise<string[]> {
+    await delay();
+    return [];
+  }
+  async savePastedImage(_threadId: string, _pngBytes: Uint8Array): Promise<string> {
+    await delay();
+    return `/mock/coco/pasted/${Date.now()}.png`;
+  }
+  async readImageBytes(_path: string): Promise<Uint8Array> {
+    await delay();
+    return new Uint8Array();
   }
 
   // ── Conversation ────────────────────────────────────────────────────────

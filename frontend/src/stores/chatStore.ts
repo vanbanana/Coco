@@ -62,6 +62,7 @@ import type {
   TodoItem,
   TodosUpdatedEvent,
   ContextUsageEvent,
+  Attachment,
 } from "@/api";
 import { useRouterStore } from "@/stores/routerStore";
 import { useBalanceStore } from "@/stores/balanceStore";
@@ -128,8 +129,13 @@ interface ChatState {
   loadThread: (id: string) => Promise<void>;
   /** 强制重拉(updateThread / switchModel 等改动后用). */
   reloadThread: (id: string) => Promise<void>;
-  /** 发消息:本地插入 user message + 调后端,turn 推进靠事件. */
-  sendMessage: (threadId: string, content: string) => Promise<void>;
+  /** 发消息:本地插入 user message + 调后端,turn 推进靠事件.
+   *  attachments 的 blob 项会先落盘成 path 再随消息发出。 */
+  sendMessage: (
+    threadId: string,
+    content: string,
+    attachments?: Attachment[],
+  ) => Promise<void>;
   /** 中止当前 turn(也用于 ApprovalDialog Esc / ToolCallCard Esc). */
   abortTurn: (threadId: string) => Promise<void>;
   /** 回溯到某条用户消息:截断对话 + 还原文件 (P2). */
@@ -307,6 +313,47 @@ function localUserMessage(threadId: string, content: string): Message {
     isStreaming: false,
     interrupted: false,
   };
+}
+
+/**
+ * 把附件列表解析成绝对路径数组。`path` 项直接取；`blob` 项（粘贴截图但发送
+ * 时还没有 threadId 的情况）调 savePastedImage 落盘。落盘失败的 blob 被跳过
+ * （不阻断发送，避免一张截图让整条消息发不出去）。
+ */
+async function resolveAttachmentPaths(
+  threadId: string,
+  attachments: Attachment[],
+): Promise<string[]> {
+  const paths: string[] = [];
+  for (const att of attachments) {
+    if (att.kind === "path") {
+      paths.push(att.path);
+      continue;
+    }
+    if (!threadId) continue; // 无 threadId 时无法落盘，跳过 blob。
+    try {
+      const bytes = new Uint8Array(await att.blob.arrayBuffer());
+      const path = await agentClient.savePastedImage(threadId, bytes);
+      paths.push(path);
+    } catch (err) {
+      if (import.meta.env.DEV) {
+        // eslint-disable-next-line no-console
+        console.warn("[chatStore] savePastedImage failed:", err);
+      }
+    }
+  }
+  return paths;
+}
+
+/**
+ * 把附件路径以 `<attachments>` 块拼到文本末尾。必须与后端
+ * `append_attachments`（commands/messages.rs）格式完全一致，UserMessage 才能
+ * 正确 strip 并渲染 chip。仅用于本地乐观回显；后端发送时自己会拼。
+ */
+function appendAttachmentsBlock(content: string, paths: string[]): string {
+  if (paths.length === 0) return content;
+  const list = paths.map((p) => `- ${p}`).join("\n");
+  return `${content}\n\n<attachments>\n${list}\n</attachments>`;
 }
 
 function localBrainstormMessage(e: BrainstormMessageStartEvent): Message {
@@ -591,9 +638,15 @@ export const useChatStore = create<ChatState>((set, get) => ({
     }
   },
 
-  sendMessage: async (threadId, content) => {
+  sendMessage: async (threadId, content, attachments) => {
     const trimmed = content.trim();
-    if (!trimmed) return;
+    // 先把 blob 附件落盘成 path（需要 threadId，此时必已存在）。
+    const paths = await resolveAttachmentPaths(threadId, attachments ?? []);
+    const haveAttachments = paths.length > 0;
+    if (!trimmed && !haveAttachments) return;
+    // 本地乐观回显：把附件路径以 `<attachments>` 块拼到文本末尾，与后端
+    // append_attachments 一致，UserMessage 据此渲染 chip。
+    const echoContent = haveAttachments ? appendAttachmentsBlock(trimmed, paths) : trimmed;
     const currentSummary = useSessionStore
       .getState()
       .threads.find((thread) => thread.id === threadId);
@@ -610,7 +663,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
           ...s.threadsById,
           [threadId]: {
             ...thread,
-            messages: [...thread.messages, localUserMessage(threadId, trimmed)],
+            messages: [...thread.messages, localUserMessage(threadId, echoContent)],
           },
         },
         pendingTurnByThread: { ...s.pendingTurnByThread, [threadId]: true },
@@ -647,11 +700,11 @@ export const useChatStore = create<ChatState>((set, get) => ({
         await agentClient.sendMessage({
           threadId,
           content: trimmed,
-          attachments: [],
+          attachments: paths,
         });
       }
     } catch (err) {
-      // sendMessage failure — 关掉 pending,把错误塞到一条本地 system msg
+      // sendMessage failure - 关掉 pending,把错误塞到一条本地 system msg
       const msg = err instanceof Error ? err.message : String(err);
       set((s) => {
         const thread = s.threadsById[threadId];
@@ -790,6 +843,14 @@ export const useChatStore = create<ChatState>((set, get) => ({
             const last = segs[segs.length - 1];
             if (last && last.kind === "text") {
               segs[segs.length - 1] = { ...last, text: last.text + e.delta };
+            } else if (last && last.kind === "reasoning" && e.delta.trim().length === 0) {
+              // 防御：reasoning 进行中，某些 provider 会在 content 通道偶发吐出
+              // 纯空白（空格/换行）delta。若照常新建空白 text 段，会插在
+              // reasoning 中间，使后续 reasoning delta 因 last 非 reasoning 而
+              // 另起新段，最终一段连贯思考被渲染成多个 ReasoningBlock
+              // （"思考过程中如有空格则会分开"）。此处直接丢弃空白 content，
+              // 不切断正在进行的 reasoning 段。
+              return m;
             } else {
               segs.push({ kind: "text", text: e.delta });
             }
@@ -1201,6 +1262,10 @@ export const useChatStore = create<ChatState>((set, get) => ({
         const last = segs[segs.length - 1];
         if (last?.kind === "text") {
           segs[segs.length - 1] = { ...last, text: last.text + e.delta };
+        } else if (last?.kind === "reasoning" && e.delta.trim().length === 0) {
+          // 同 applyContentDelta：reasoning 进行中丢弃纯空白 content，避免
+          // 切断 reasoning 段导致一段思考被渲染成多个块。
+          return m;
         } else {
           segs.push({ kind: "text", text: e.delta });
         }

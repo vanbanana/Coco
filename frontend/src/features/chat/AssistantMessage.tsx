@@ -80,10 +80,12 @@ function AssistantMessageImpl({
               <ReasoningBlock
                 key={`r-${unit.index}`}
                 content={unit.text}
-                // 思维链的"流式态"绑定整条消息，而非"是否最后一段"。否则
-                // reasoning 后面跟了正文时，reasoning 会被误判为已完成而提前
-                // 折叠（用户感觉"内容没了"）。
-                streaming={message.isStreaming}
+                // 扫光（"思考中…"）仅在该段为最后一段且消息仍在流式时显示--
+                // 模型转入正文/工具后该段即停止扫光。折叠抑制另由
+                // messageStreaming 接管，避免内容跟在后面时过早折叠
+                // （用户感觉"内容没了"）。
+                streaming={message.isStreaming && isLastUnitReasoning(message, unit.index)}
+                messageStreaming={message.isStreaming}
               />
             );
           }
@@ -154,7 +156,7 @@ function ActionBtn({
 export const AssistantMessage = memo(AssistantMessageImpl);
 
 /**
- * 该 text 单元是否是消息里最后一个文本段 —— 只有最后一段在流式中才走
+ * 该 text 单元是否是消息里最后一个文本段 -- 只有最后一段在流式中才走
  * MarkdownRenderer 的 streaming 增量路径（前面的文本段已定稿）。
  */
 function isLastUnitText(message: Message, index: number): boolean {
@@ -163,6 +165,25 @@ function isLastUnitText(message: Message, index: number): boolean {
     if (seg.kind === "text" && seg.text.trim().length > 0) {
       return i === index;
     }
+  }
+  return false;
+}
+
+/**
+ * 该 reasoning 单元是否是消息里最后一个非空段 -- 模型正在产出 reasoning 时，
+ * segments 末尾必为 reasoning 段（delta 追加到最后一段，见 chatStore 的
+ * applyReasoningDelta）。一旦转入正文/工具，末尾即不再是 reasoning，
+ * 据此判定该段是否仍在"思考中"，用于驱动 ReasoningBlock 的扫光。
+ */
+function isLastUnitReasoning(message: Message, index: number): boolean {
+  for (let i = message.segments.length - 1; i >= 0; i--) {
+    const seg = message.segments[i];
+    // 跳过空 text / 空 reasoning 段（groupSegments 同样会跳过它们）。
+    if ((seg.kind === "text" || seg.kind === "reasoning") && seg.text.trim().length === 0) {
+      continue;
+    }
+    // 找到末尾首个非空段：只有它恰为本 reasoning 段时，才算"仍在思考"。
+    return i === index;
   }
   return false;
 }
