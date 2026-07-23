@@ -27,8 +27,6 @@ import type {
   ProviderTestResult,
   SaveProvidersInput,
   SaveWebSearchConfigInput,
-  CyclePermissionModeInput,
-  CyclePermissionModeResult,
   GetUsageStatsInput,
   GetUserBalanceInput,
   FsEntry,
@@ -48,7 +46,6 @@ import type {
   McpServer,
   Skill,
   OutputStyle,
-  RewindPoint,
   ModelInfo,
   PermissionRule,
   ProjectSummary,
@@ -478,11 +475,6 @@ export class MockAgentClient implements AgentClient {
     return this.getThread(threadId);
   }
 
-  async listRewindPoints(_threadId: string): Promise<RewindPoint[]> {
-    await delay();
-    return [];
-  }
-
   // ── Stats ───────────────────────────────────────────────────────────────
   async getUsageStats(input?: GetUsageStatsInput): Promise<UsageStats> {
     await delay();
@@ -582,16 +574,6 @@ export class MockAgentClient implements AgentClient {
       additionalWorkingDirectories: [],
       isBypassPermissionsModeAvailable: false,
     };
-  }
-
-  async cyclePermissionMode(
-    _input: CyclePermissionModeInput,
-  ): Promise<CyclePermissionModeResult> {
-    await delay();
-    // Mock: 真后端会循环 default → acceptEdits → plan → bypassPermissions → default
-    // 但 mock 无状态,永远返回 acceptEdits — 只影响 mock 模式.
-    // hybrid 模式下走真后端,不会到这里.
-    return { newMode: "acceptEdits" };
   }
 
   // ── Events (静态原型不发送任何事件) ─────────────────────────────────────

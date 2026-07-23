@@ -19,7 +19,6 @@ import type {
   McpServer,
   Skill,
   OutputStyle,
-  RewindPoint,
   UsageStats,
   AppConfig,
   PermissionRule,
@@ -50,8 +49,6 @@ import type {
   ProjectHooksTrust,
   SaveHooksConfigInput,
   TestHookInput,
-  CyclePermissionModeInput,
-  CyclePermissionModeResult,
   ContentDeltaEvent,
   ReasoningDeltaEvent,
   ToolCallStartEvent,
@@ -184,8 +181,6 @@ export interface AgentClient {
   // ── Rewind (P2) ───────────────────────────────────────────────────────────
   /** 回溯到某条用户消息：截断对话 + 还原文件，返回回溯后的 thread. */
   rewindThread(threadId: string, messageSeq: number): Promise<Thread>;
-  /** 列出可回溯的用户消息点 (预览 + 改了几个文件). */
-  listRewindPoints(threadId: string): Promise<RewindPoint[]>;
 
   // ── Stats ───────────────────────────────────────────────────────────────
   getUsageStats(input?: GetUsageStatsInput): Promise<UsageStats>;
@@ -219,10 +214,6 @@ export interface AgentClient {
   removePermissionRule(threadId: string, rule: PermissionRule): Promise<void>;
   /** 调试用:返回完整 ToolPermissionContext. */
   getPermissionContext(threadId: string): Promise<ToolPermissionContextDto>;
-  /** P4b: 循环切换 per-thread 权限模式 (ComposerModeSelector). */
-  cyclePermissionMode(
-    input: CyclePermissionModeInput,
-  ): Promise<CyclePermissionModeResult>;
 
   // ── Events ──────────────────────────────────────────────────────────────
   onContentDelta(cb: (e: ContentDeltaEvent) => void): Unsubscribe;
@@ -314,7 +305,6 @@ export const COMMAND_KEYS = [
   "setActiveOutputStyle",
   "deleteOutputStyle",
   "rewindThread",
-  "listRewindPoints",
   "getUsageStats",
   "getUserBalance",
   "fsGetWorkspaceRoot",
@@ -330,7 +320,6 @@ export const COMMAND_KEYS = [
   "listPermissionRules",
   "removePermissionRule",
   "getPermissionContext",
-  "cyclePermissionMode",
 ] as const;
 
 export const EVENT_KEYS = [

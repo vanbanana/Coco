@@ -2,9 +2,7 @@
 
 use deepseek_tools::permission::PermissionRule;
 
-use crate::dto::{
-    ApproveToolDecision, ApproveToolInput, CyclePermissionModeResult, ToolPermissionContextDto,
-};
+use crate::dto::{ApproveToolDecision, ApproveToolInput, ToolPermissionContextDto};
 use crate::AppState;
 
 /// Receive an approval decision from the frontend and forward it to the gate.
@@ -91,25 +89,3 @@ pub async fn get_permission_context(
     Ok(dto)
 }
 
-/// Cycle to the next permission mode for `thread_id`.
-///
-/// Mode cycling order: default → acceptEdits → plan → bypassPermissions (if available) → default.
-/// Returns the new mode after cycling.
-#[tauri::command]
-pub async fn cycle_permission_mode(
-    state: tauri::State<'_, AppState>,
-    thread_id: String,
-) -> Result<CyclePermissionModeResult, String> {
-    let s = state
-        .engine
-        .get_or_load(&thread_id)
-        .map_err(|e| e.to_string())?;
-    let new_mode = {
-        let mut ctx = s.permission_ctx.write();
-        let bypass_available = ctx.is_bypass_permissions_mode_available;
-        let next = deepseek_core::permission::get_next_permission_mode(ctx.mode, bypass_available);
-        ctx.mode = next;
-        next
-    };
-    Ok(CyclePermissionModeResult { new_mode })
-}

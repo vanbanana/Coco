@@ -39,8 +39,6 @@ import type {
   ProviderTestResult,
   SaveProvidersInput,
   SaveWebSearchConfigInput,
-  CyclePermissionModeInput,
-  CyclePermissionModeResult,
   GetUsageStatsInput,
   GetUserBalanceInput,
   FsEntry,
@@ -60,7 +58,6 @@ import type {
   McpServer,
   Skill,
   OutputStyle,
-  RewindPoint,
   ModelInfo,
   PermissionRule,
   ProjectSummary,
@@ -342,9 +339,6 @@ export class TauriAgentClient implements AgentClient {
   rewindThread(threadId: string, messageSeq: number): Promise<Thread> {
     return invoke<Thread>("rewind_thread", { threadId, messageSeq });
   }
-  listRewindPoints(threadId: string): Promise<RewindPoint[]> {
-    return invoke<RewindPoint[]>("list_rewind_points", { threadId });
-  }
 
   // ── Stats ───────────────────────────────────────────────────────────────
   getUsageStats(input?: GetUsageStatsInput): Promise<UsageStats> {
@@ -417,13 +411,6 @@ export class TauriAgentClient implements AgentClient {
   getPermissionContext(threadId: string): Promise<ToolPermissionContextDto> {
     return invoke<ToolPermissionContextDto>("get_permission_context", {
       threadId,
-    });
-  }
-  cyclePermissionMode(
-    input: CyclePermissionModeInput,
-  ): Promise<CyclePermissionModeResult> {
-    return invoke<CyclePermissionModeResult>("cycle_permission_mode", {
-      threadId: input.threadId,
     });
   }
 

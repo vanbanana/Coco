@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { PanelTitle, Section, Row } from "./_shared";
 import { Button } from "@/shared/ui/Button";
 import { Pill } from "@/shared/ui/Pill";
@@ -9,11 +9,13 @@ import {
   RefreshIcon,
 } from "@/shared/icons/set";
 import { useUiStore } from "@/stores/uiStore";
+import { useActiveThread } from "@/stores/chatStore";
 import {
   agentClient,
   apiMode,
   computeContractStats,
   devtools,
+  type ToolPermissionContextDto,
 } from "@/api";
 import { cn } from "@/shared/lib/cn";
 
@@ -31,6 +33,24 @@ export function DeveloperPanel() {
   const [exporting, setExporting] = useState(false);
   const ready = stats.byStatus.connected + stats.byStatus.verified;
   const pct = (stats.pctConnected * 100).toFixed(0);
+
+  // 权限上下文调试快照 (per-thread)
+  const thread = useActiveThread();
+  const [permCtx, setPermCtx] = useState<ToolPermissionContextDto | null>(null);
+  const [permCtxError, setPermCtxError] = useState<string | null>(null);
+  useEffect(() => {
+    if (!thread) {
+      setPermCtx(null);
+      return;
+    }
+    setPermCtxError(null);
+    void agentClient
+      .getPermissionContext(thread.id)
+      .then(setPermCtx)
+      .catch((e) =>
+        setPermCtxError(e instanceof Error ? e.message : String(e)),
+      );
+  }, [thread]);
 
   const tone =
     stats.pctConnected >= 0.8
@@ -157,6 +177,50 @@ export function DeveloperPanel() {
             </Pill>
           }
         />
+      </Section>
+
+      <Section title="权限上下文 (调试)">
+        {!thread ? (
+          <Row
+            label="无活动线程"
+            description="打开一个对话后此处显示其权限上下文快照"
+            control={null}
+          />
+        ) : permCtxError ? (
+          <Row label="读取失败" description={permCtxError} control={null} />
+        ) : permCtx ? (
+          <>
+            <Row
+              label="当前模式"
+              description={`thread: ${thread.id.slice(0, 12)}…`}
+              control={<Pill tone="brand">{permCtx.mode}</Pill>}
+            />
+            <Row
+              label="Allow 规则"
+              description={permCtx.alwaysAllowRules.map((r) => r.ruleValue.toolName).join(", ") || "无"}
+              control={<Pill tone="success">{permCtx.alwaysAllowRules.length}</Pill>}
+            />
+            <Row
+              label="Deny 规则"
+              description={permCtx.alwaysDenyRules.map((r) => r.ruleValue.toolName).join(", ") || "无"}
+              control={<Pill tone="danger">{permCtx.alwaysDenyRules.length}</Pill>}
+            />
+            <Row
+              label="Ask 规则"
+              description={permCtx.alwaysAskRules.map((r) => r.ruleValue.toolName).join(", ") || "无"}
+              control={<Pill tone="warning">{permCtx.alwaysAskRules.length}</Pill>}
+            />
+            <Row
+              label="额外工作目录"
+              description={permCtx.additionalWorkingDirectories.join(", ") || "无"}
+              control={
+                <Pill tone="neutral">{permCtx.additionalWorkingDirectories.length}</Pill>
+              }
+            />
+          </>
+        ) : (
+          <Row label="加载中…" description="" control={null} />
+        )}
       </Section>
 
       <Section title="快捷键">

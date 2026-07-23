@@ -8,6 +8,7 @@ import {
   PinIcon,
   TrashIcon,
   MoreVerticalIcon,
+  DownloadIcon,
 } from "@/shared/icons/set";
 import { Icon } from "@/shared/icons/Icon";
 import { Spinner } from "@/shared/ui/Spinner";
@@ -105,6 +106,12 @@ export function SessionItem({
               if (title && title !== thread.title) {
                 void agentClient.updateThread({ threadId: thread.id, title }).then(() => useSessionStore.getState().loadThreads());
               }
+            }} />
+            <MenuItem icon={DownloadIcon} label="导出对话" onClick={() => {
+              onCloseMenu();
+              void agentClient.exportThread(thread.id).then((md) => {
+                void navigator.clipboard.writeText(md).catch(() => {});
+              });
             }} />
             <div className="my-1 h-px bg-border-subtle" />
             <MenuItem

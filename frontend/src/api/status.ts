@@ -113,9 +113,8 @@ export const CONTRACT_STATUS: Record<EndpointKey, ContractStatus> = {
   saveOutputStyle: "connected",
   setActiveOutputStyle: "connected",
   deleteOutputStyle: "connected",
-  // Rewind (P2) — 后端 rewind_thread/list_rewind_points 真实现.
+  // Rewind (P2) — 后端 rewind_thread 真实现.
   rewindThread: "connected",
-  listRewindPoints: "connected",
   // Stats — getUsageStats P3a task 6 接通真后端 (UsageRepo 多窗口聚合);
   // getUserBalance P3a task 7 接 DeepSeek /user/balance,失败返 null.
   getUsageStats: "connected",
@@ -136,7 +135,6 @@ export const CONTRACT_STATUS: Record<EndpointKey, ContractStatus> = {
   listPermissionRules: "connected",
   removePermissionRule: "connected",
   getPermissionContext: "connected",
-  cyclePermissionMode: "connected",
   // ── Events (10) — 全部 P4 emit ─────────────────────────────────────────
   onContentDelta: "connected",
   onReasoningDelta: "connected",

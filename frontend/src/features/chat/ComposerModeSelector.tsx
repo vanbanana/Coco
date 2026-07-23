@@ -24,11 +24,11 @@ import type { Icon as PhIcon } from "@phosphor-icons/react";
 /**
  * 嵌入 ComposeBar 底部的权限模式选择器.
  *
- * 切换语义:per-thread 状态. 调 cyclePermissionMode(threadId) 循环到下一模式,
+ * 切换语义:per-thread 状态. 调 updateThread({ permissionMode }) 直接设定目标模式,
  * 不调 setConfig (后者改的是新建 thread 的全局默认).
  *
  * 暴露 default / acceptEdits / plan / bypassPermissions 四档.
- * Dropdown 显示所有选项 + active check mark,点击任何选项触发 cycle.
+ * Dropdown 显示所有选项 + active check mark,点击任何选项直接设为该模式.
  */
 
 const MODE_ICON: Record<PermissionMode, PhIcon> = {

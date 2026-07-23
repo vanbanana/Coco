@@ -41,7 +41,6 @@ export const PERMISSION_MODE_TONE: Record<
 
 /**
  * ComposerModeSelector 暴露给用户的四档.
- * 后端 cyclePermissionMode 按此顺序循环.
  */
 export const MODE_SWITCHER_VALUES: PermissionMode[] = [
   "default",

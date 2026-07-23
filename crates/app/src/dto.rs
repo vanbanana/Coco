@@ -185,18 +185,6 @@ pub struct BrainstormMessageMetaDto {
     pub participant: BrainstormParticipantDto,
 }
 
-/// A point a thread can be rewound to — one per user message.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct RewindPointDto {
-    /// The user message's seq (rewind target).
-    pub message_seq: i64,
-    /// Short preview of the user message.
-    pub preview: String,
-    /// How many distinct files were changed at or after this point.
-    pub files_changed: u64,
-}
-
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ToolCallDto {
@@ -664,14 +652,6 @@ pub struct ToolPermissionContextDto {
     pub always_ask_rules: Vec<PermissionRule>,
     pub additional_working_directories: Vec<String>,
     pub is_bypass_permissions_mode_available: bool,
-}
-
-/// Result of cycling the permission mode.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct CyclePermissionModeResult {
-    /// The new active mode after cycling.
-    pub new_mode: PermissionMode,
 }
 
 // ─── From conversions ────────────────────────────────────────────────────

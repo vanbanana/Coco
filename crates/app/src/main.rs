@@ -364,7 +364,6 @@ fn main() {
             commands::list_permission_rules,
             commands::remove_permission_rule,
             commands::get_permission_context,
-            commands::cycle_permission_mode,
             commands::submit_answers,
             // models
             commands::list_models,
@@ -402,7 +401,6 @@ fn main() {
             commands::delete_output_style,
             // rewind
             commands::rewind_thread,
-            commands::list_rewind_points,
             // stats
             commands::get_usage_stats,
             commands::export_diagnostics,

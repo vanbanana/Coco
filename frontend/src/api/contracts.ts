@@ -387,16 +387,6 @@ export interface BrainstormMessageMeta {
   participant: BrainstormParticipant;
 }
 
-/**
- * 回溯点 — 一条用户消息对应一个可回溯位置 (P2).
- * 对齐后端 `RewindPointDto`.
- */
-export interface RewindPoint {
-  messageSeq: number;
-  preview: string;
-  filesChanged: number;
-}
-
 export interface MessageUsage {
   /**
    * 命中前缀缓存的输入 tokens (折扣价).
@@ -888,18 +878,6 @@ export interface UpdateProjectInput {
   projectId: string;
   name?: string;
   path?: string;
-}
-
-// ┌─────────────────────────────────────────────────────────────────────────┐
-// │ Permission Cycle (P4b)                                                  │
-// └─────────────────────────────────────────────────────────────────────────┘
-
-export interface CyclePermissionModeInput {
-  threadId: string;
-}
-
-export interface CyclePermissionModeResult {
-  newMode: PermissionMode;
 }
 
 export interface ConfigPatch {

@@ -27,8 +27,6 @@ import type {
   ProviderTestResult,
   SaveProvidersInput,
   SaveWebSearchConfigInput,
-  CyclePermissionModeInput,
-  CyclePermissionModeResult,
   GetUsageStatsInput,
   GetUserBalanceInput,
   FsEntry,
@@ -48,7 +46,6 @@ import type {
   McpServer,
   Skill,
   OutputStyle,
-  RewindPoint,
   ModelInfo,
   PermissionRule,
   ProjectSummary,
@@ -514,13 +511,6 @@ export class HybridClient implements AgentClient {
       () => this.mock.rewindThread(threadId, messageSeq),
     );
 
-  listRewindPoints = (threadId: string): Promise<RewindPoint[]> =>
-    this.invokeCmd(
-      "listRewindPoints",
-      () => this.tauri.listRewindPoints(threadId),
-      () => this.mock.listRewindPoints(threadId),
-    );
-
   getUsageStats = (input?: GetUsageStatsInput): Promise<UsageStats> =>
     this.invokeCmd("getUsageStats", () => this.tauri.getUsageStats(input), () =>
       this.mock.getUsageStats(input),
@@ -623,15 +613,6 @@ export class HybridClient implements AgentClient {
       "getPermissionContext",
       () => this.tauri.getPermissionContext(threadId),
       () => this.mock.getPermissionContext(threadId),
-    );
-
-  cyclePermissionMode = (
-    input: CyclePermissionModeInput,
-  ): Promise<CyclePermissionModeResult> =>
-    this.invokeCmd(
-      "cyclePermissionMode",
-      () => this.tauri.cyclePermissionMode(input),
-      () => this.mock.cyclePermissionMode(input),
     );
 
   // ── Events ──────────────────────────────────────────────────────────────

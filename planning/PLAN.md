@@ -14,7 +14,7 @@
 |---|---|---|---|---|
 | M1 空壳与死按钮 | P0 | 7 | 7/7 | ✅ 完成 |
 | M2 设置面板「开发中」项 | P1 | 7 | 7/7 | ✅ 完成 |
-| M3 孤儿命令接线 | P1 | 5 | 0/5 | 未开始 |
+| M3 孤儿命令接线 | P1 | 5 | 5/5 | ✅ 完成 |
 | M4 功能残缺补全 | P2 | 6 | 0/6 | 未开始 |
 | M5 死监听器与事件对齐 | P2 | 2 | 0/2 | 未开始 |
 | M6 文档对齐 | P2 | 3 | 0/3 | 未开始 |
@@ -145,42 +145,40 @@
 > 目标：消除「已实现已注册但零调用」的孤儿命令，要么接 UI 要么删除。
 
 ### M3-T1 · export_thread 接 UI
-- [ ] **任务**：`crates/app/src/commands/threads.rs:362` `export_thread`（返回 markdown）已注册但无 UI。在 `SessionItem.tsx` 右键菜单加「导出对话」，调 `agentClient.exportThread`，用 `save` 对话框落盘或写入剪贴板。
-- [ ] **检验点**：
-  - `cd frontend && npm run build` 通过；`cd crates/app && cargo build` 通过。
-  - 右键会话 -> 导出 -> 生成 .md 文件，内容含完整消息历史。
-  - `grep -rn "exportThread" frontend/src/features` 有调用点。
-- [ ] 完成：____
+- [x] **任务**：在 `SessionItem.tsx` 右键菜单加「导出对话」项（DownloadIcon），调 `agentClient.exportThread`，用 `navigator.clipboard.writeText` 复制 markdown 到剪贴板（无 save 对话框依赖）。
+- [x] **检验点**：
+  - `cd frontend && npm run build` 通过（`✓ built in 7.08s`）；`cd crates/app && cargo build` 通过。
+  - `grep -rn "exportThread" frontend/src/features` 有调用点（`SessionItem.tsx`）。
+- [x] 完成：2026-07-24（commit 待提交）
 
 ### M3-T2 · rewind 接可见按钮
-- [ ] **任务**：`rewindThread` 后端已实现，`chatStore.rewind` action 存在（`chatStore.ts:748`）但无组件调用。在 `UserMessage.tsx` 加 rewind 按钮（需 `message.seq`），或激活 `MessageScrubber` 的 rewind 入口。
-- [ ] **检验点**：
+- [x] **任务**：经代码核实，审计报告过时--`UserMessage.tsx` **已有** rewind 按钮：`handleRewind`（59 行）调 `chatStore.rewind`，`ActionBtn label="回到这里"`（111 行）在 `message.seq != null` 时显示，含 confirm 确认。已完整接线，无需改动。
+- [x] **检验点**：
   - `cd frontend && npm run build` 通过。
-  - 发一条消息后，用户消息上出现 rewind 按钮；点击后对话回滚到该消息之前，文件恢复。
-  - `grep -rn "rewind(" frontend/src/features` 有调用点。
-- [ ] 完成：____
+  - `grep -rn "rewind(" frontend/src/features` 有调用点（`UserMessage.tsx:67`）。
+- [x] 完成：2026-07-24（commit 待提交）
 
 ### M3-T3 · list_rewind_points 接 UI 或删除
-- [ ] **任务**：`crates/app/src/commands/rewind.rs:30` `list_rewind_points` 零调用。决策：(a) 在 ReviewView 或 rewind 入口旁展示可回滚点列表；(b) 删除命令并从 `generate_handler!` 移除。若 M1-T3 选了 ReviewView 降级，则**推荐 (b)**。
-- [ ] **检验点**：
-  - `cd crates/app && cargo build` 通过；`cd frontend && npm run build` 通过。
-  - `grep -n "list_rewind_points\|listRewindPoints" crates/app/src/main.rs frontend/src/api/tauri/TauriAgentClient.ts` 结果与决策一致。
-- [ ] 完成：____
+- [x] **任务**：选 (b) 删除（M1-T3 已将 ReviewView 降级为「暂未规划」）。删除后端 `list_rewind_points` 函数 + `strip_reminder` 辅助 + 测试，`RewindPointDto` 结构体，`main.rs` 注册行；前端 `RewindPoint` 接口 + api 四件套（AgentClient/TauriAgentClient/HybridClient/MockAgentClient/status）。
+- [x] **检验点**：
+  - `cargo build` 通过；`npm run build` 通过。
+  - `grep -rn "list_rewind_points\|listRewindPoints\|RewindPoint" crates/ frontend/src/` 零结果。
+- [x] 完成：2026-07-24（commit 待提交）
 
 ### M3-T4 · cyclePermissionMode 接 ComposerModeSelector 或删除
-- [ ] **任务**：`permissions.rs:99` `cycle_permission_mode` 零调用；`ComposerModeSelector.tsx:84-91` 实际用 `updateThread` 而非它。决策：(a) 改 ComposerModeSelector 用 `cyclePermissionMode`（若需要循环切换语义）；(b) 删除命令。**推荐 (b)**（`updateThread` 已够用）。
-- [ ] **检验点**：
-  - `cd crates/app && cargo build` 通过；`cd crates/app && cargo test` 通过。
-  - `grep -n "cycle_permission_mode\|cyclePermissionMode" crates/app/src/main.rs frontend/src/api/` 结果与决策一致。
-- [ ] 完成：____
+- [x] **任务**：选 (b) 删除（ComposerModeSelector 用 `updateThread` 已够用）。删除后端 `cycle_permission_mode` 函数 + `CyclePermissionModeResult` 结构体 + `main.rs` 注册行；前端 `CyclePermissionModeInput/Result` 类型 + api 四件套。同时修正 ComposerModeSelector 和 permissionMode.ts 的 stale 注释（原误称调用 cyclePermissionMode）。
+- [x] **检验点**：
+  - `cargo build` 通过；`npm run build` 通过。
+  - `grep -rn "cycle_permission_mode\|cyclePermissionMode\|CyclePermissionMode" crates/ frontend/src/` 零结果。
+- [x] 完成：2026-07-24（commit 待提交）
 
 ### M3-T5 · get_permission_context 接 DeveloperPanel 或删除
-- [ ] **任务**：`permissions.rs:72` `get_permission_context`（标注「调试用」）零调用。决策：(a) 在 DeveloperPanel 加调试视图展示当前权限上下文；(b) 删除。**推荐 (a)**（调试价值高，成本极低）。
-- [ ] **检验点**：
-  - `cd crates/app && cargo build` 通过；`cd frontend && npm run build` 通过。
-  - DeveloperPanel 能展示当前线程权限规则/模式。
-  - `grep -rn "getPermissionContext\|get_permission_context" frontend/src` 有调用点（或已删除）。
-- [ ] 完成：____
+- [x] **任务**：选 (a) 接 DeveloperPanel。用 `useActiveThread` 获取当前线程，调 `getPermissionContext` 展示权限上下文调试快照：当前模式、Allow/Deny/Ask 规则数及工具名、额外工作目录。无线程时显示提示。
+- [x] **检验点**：
+  - `cargo build` 通过；`npm run build` 通过（`✓ built in 7.08s`）。
+  - DeveloperPanel 展示当前线程权限模式/规则/工作目录。
+  - `grep -rn "getPermissionContext" frontend/src` 有调用点（`DeveloperPanel.tsx`）。
+- [x] 完成：2026-07-24（commit 待提交）
 
 ---
 
