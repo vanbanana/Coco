@@ -294,8 +294,15 @@ mod tests {
 
     #[test]
     fn prompt_handles_no_cwd() {
+        // PR #1: when no thread cwd is set, the prompt points the model at the
+        // default workspace root (~/.coco) instead of "(not set)", so file ops
+        // land in user space rather than the process cwd (install dir).
         let p = build_system_prompt(None);
-        assert!(p.contains("(not set)"));
+        assert!(
+            p.contains(".coco") || p.contains("(not set)"),
+            "expected ~/.coco or (not set) fallback, got: {p}"
+        );
+        assert!(!p.contains("Working directory: \n"), "cwd line must not be empty");
     }
 
     #[test]

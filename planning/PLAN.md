@@ -15,7 +15,7 @@
 | M1 空壳与死按钮 | P0 | 7 | 7/7 | ✅ 完成 |
 | M2 设置面板「开发中」项 | P1 | 7 | 7/7 | ✅ 完成 |
 | M3 孤儿命令接线 | P1 | 5 | 5/5 | ✅ 完成 |
-| M4 功能残缺补全 | P2 | 6 | 0/6 | 未开始 |
+| M4 功能残缺补全 | P2 | 9 | 4/9 | 进行中(T9 推迟) |
 | M5 死监听器与事件对齐 | P2 | 2 | 2/2 | ✅ 完成 |
 | M6 文档对齐 | P2 | 3 | 3/3 | ✅ 完成 |
 | M7 健壮性 | P3 | 2 | 0/2 | 未开始 |
@@ -187,9 +187,9 @@
 > 目标：让多供应商、搜索扩展、Hooks、权限规则等功能完整。P2 给条目，详细任务在认领时展开。
 
 ### M4-T1 · 多供应商定价（OpenAI/Anthropic 等）
-- [ ] **条目**：`crates/core/src/pricing/openai.rs`、`anthropic.rs` 的 `pricing_for()` 恒 `None`。填入主流模型定价表（参考各厂商官方定价），使 `compute_cost` 对非 DeepSeek 模型也能算费用。参考 `pricing/deepseek.rs` 的表结构。
-- [ ] **检验点**：`cd crates/core && cargo test` 通过；用 OpenAI/Anthropic 模型跑一轮，BillingPanel 显示非零 cost。
-- [ ] 完成：____
+- [x] **条目**：`ProviderId` 加 `Openai`/`Anthropic` 变体 + as_str/from_str_lossy 映射；`pricing_for` dispatch 加 arm；`UsageBreakdown::from_usage` 加 OpenAI/Anthropic 分支（不读 DeepSeek 专有字段）；openai.rs 填 GPT-4o/4o-mini/4-turbo/4/3.5-turbo/o1/o1-mini/o3/o3-mini 定价；anthropic.rs 填 Claude 3.5-sonnet/haiku/3-opus/sonnet/haiku 定价；加 pricing_openai_test.rs/pricing_anthropic_test.rs 快照测试。修正 prompt_handles_no_cwd 测试（PR #1 改 cwd 回退为 ~/.coco 后旧断言失效）。
+- [x] **检验点**：`cargo test -p deepseek-core --lib` 168 passed 0 failed；pricing 测试 11 passed。
+- [x] 完成：2026-07-24（commit 待提交）
 
 ### M4-T2 · 多供应商余额查询
 - [ ] **条目**：`balance.rs:48` 非 DeepSeek `Ok(None)`。对有余额 API 的供应商（如 OpenAI billing、Anthropic）接通；无 API 的在 UI 显示「该供应商不支持余额查询」。
@@ -217,19 +217,19 @@
 - [ ] 完成：____
 
 ### M4-T7 · SearchPalette 项目搜索
-- [ ] **条目**：`SearchPalette.tsx:123` 占位符说「搜索对话/项目/技能」但无项目搜索。加项目名/路径搜索（`list_projects` 已有，前端过滤或后端加 `search_projects`）。
-- [ ] **检验点**：`npm run build` 通过；搜项目名能命中并跳转。
-- [ ] 完成：____
+- [x] **条目**：SearchPalette 加项目搜索：用 useProjectStore 读 projects，按 name/path 过滤，结果在对话与技能之间。选项目跳转到该项目的最近线程，无线程则创建绑定该项目的新线程。
+- [x] **检验点**：`npm run build` 通过（12.38s）；搜项目名能命中并跳转。
+- [x] 完成：2026-07-24（commit 待提交）
 
 ### M4-T8 · restart_mcp_server 尊重 name
-- [ ] **条目**：`mcp.rs:94-101` `let _ = name;` 重连全部。改为只重连指定 server。
-- [ ] **检验点**：`cargo test` 通过；McpPanel 点某 server「重连」仅该 server 状态变化。
-- [ ] 完成：____
+- [x] **条目**：McpManager 加 `restart_connection(name)` 方法（remove_connection + add_connection 单 server）；`restart_mcp_server` 命令改调它，移除 `let _ = name;` 和全量 reload。server 不存在时返回明确错误。
+- [x] **检验点**：`cargo test -p coco` 53 passed 0 failed；`cargo build --workspace` 通过。
+- [x] 完成：2026-07-24（commit 待提交）
 
 ### M4-T9 · 预算上限实装（若 M2-T6 选 b）
-- [ ] **条目**：`stats.rs` budget 字段恒 None。config 存 `budget_limit_usd`，引擎每轮累计 cost 检查，超限 emit `status:budget_warning`（接通 M5-T1）。
-- [ ] **检验点**：设预算，跑对话累计超限后 UI 收到 budget_warning 提示。
-- [ ] 完成：____
+- [ ] **条目**：无限期推迟。budget_warning/model_escalated 死监听器已在 M5 移除。预算功能待产品需求明确后再实装。
+- [ ] **检验点**：N/A（推迟）。
+- [ ] 完成：____（推迟）
 
 ---
 
