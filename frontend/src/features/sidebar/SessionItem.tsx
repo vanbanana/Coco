@@ -6,7 +6,6 @@ import { useChatStore } from "@/stores/chatStore";
 import {
   EditIcon,
   PinIcon,
-  StarIcon,
   TrashIcon,
   MoreVerticalIcon,
 } from "@/shared/icons/set";
@@ -95,11 +94,7 @@ export function SessionItem({
             className="absolute right-1 top-8 z-40 min-w-[140px] py-1 bg-overlay border border-border-default rounded-md animate-scale-in"
             style={{ boxShadow: "var(--ds-shadow-md)" }}
           >
-            <MenuItem icon={StarIcon} label="收藏" onClick={() => {
-              onCloseMenu();
-              void agentClient.updateThread({ threadId: thread.id, isPinned: !thread.isPinned }).then(() => useSessionStore.getState().loadThreads());
-            }} />
-            <MenuItem icon={PinIcon} label="置顶" onClick={() => {
+            <MenuItem icon={PinIcon} label={thread.isPinned ? "取消置顶" : "置顶"} onClick={() => {
               onCloseMenu();
               void agentClient.updateThread({ threadId: thread.id, isPinned: !thread.isPinned }).then(() => useSessionStore.getState().loadThreads());
             }} />

@@ -20,8 +20,8 @@ const QUICK_ACTIONS = [
   { icon: CodeIcon, label: "读代码", prompt: "帮我读一下当前项目结构" },
   { icon: BugIcon, label: "修 bug", prompt: "运行测试看看有什么报错" },
   { icon: TestIcon, label: "写测试", prompt: "帮我给这个文件加单元测试" },
-  { icon: TerminalIcon, label: "跑命令", prompt: "" },
-  { icon: GlobeIcon, label: "搜网页", prompt: "" },
+  { icon: TerminalIcon, label: "跑命令", prompt: "帮我运行一个命令看看环境状态" },
+  { icon: GlobeIcon, label: "搜网页", prompt: "帮我搜索一下最新的相关资料" },
 ] as const;
 
 /**
@@ -158,7 +158,7 @@ export function WelcomePage() {
             style={{ opacity: heroVisible ? 1 : 0 }}
           >
             {QUICK_ACTIONS.map((q) => {
-              const disabled = !q.prompt || isSending;
+              const disabled = isSending;
               return (
                 <button
                   key={q.label}
@@ -167,7 +167,7 @@ export function WelcomePage() {
                     if (q.prompt) void handleFirstSend(q.prompt, []);
                   }}
                   className="h-8 px-3 inline-flex items-center gap-1.5 rounded-md text-xs text-text-secondary bg-elevated border border-border-subtle hover:bg-hover hover:text-text-primary transition-colors focus-ring disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-elevated disabled:hover:text-text-secondary"
-                  title={disabled ? "未实装" : q.prompt}
+                  title={q.prompt}
                 >
                   <Icon icon={q.icon} size={13} className="text-brand" />
                   {q.label}

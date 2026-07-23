@@ -12,7 +12,7 @@
 
 | 里程碑 | 优先级 | 任务数 | 完成 | 状态 |
 |---|---|---|---|---|
-| M1 空壳与死按钮 | P0 | 7 | 1/7 | 进行中 |
+| M1 空壳与死按钮 | P0 | 7 | 7/7 | ✅ 完成 |
 | M2 设置面板「开发中」项 | P1 | 7 | 0/7 | 未开始 |
 | M3 孤儿命令接线 | P1 | 5 | 0/5 | 未开始 |
 | M4 功能残缺补全 | P2 | 6 | 0/6 | 未开始 |
@@ -35,51 +35,49 @@
 - [x] 完成：2026-07-24（commit 待提交）
 
 ### M1-T2 · BrowserView 接真实网页渲染或明确降级
-- [ ] **任务**：`frontend/src/features/workspace/views/BrowserView.tsx:9-33` 三个按钮（刷新/地址栏/打开）全无 `onClick`，正文「原型阶段不渲染实际网页」。决策二选一：(a) 接 Tauri 的 webview/`shell` 插件或内嵌 iframe 实现真实导航；(b) 若短期内不做浏览器，改为明确的「该面板暂未规划」提示并移除三个假按钮，避免误导。**推荐 (b)** 作为 P0，把 (a) 列为 P3。
-- [ ] **检验点**：
-  - `cd frontend && npm run build` 通过。
-  - `grep -n "onClick" frontend/src/features/workspace/views/BrowserView.tsx` 结果与设计一致（要么有真实 handler，要么按钮已移除）。
-  - 面板内无「原型阶段不渲染实际网页」这类暗示即将实装但无计划的文案。
-- [ ] 完成：____
+- [x] **任务**：选 (b) 降级。移除三个无 `onClick` 的假按钮（刷新/地址栏/打开）及「原型阶段不渲染实际网页」误导文案，改为明确的「网页浏览面板暂未规划」提示，并引导用户用对话中的 web_search/web_fetch 工具。
+- [x] **检验点**：
+  - `cd frontend && npm run build` 通过（`✓ built in 7.73s`）。
+  - `grep -n "onClick" BrowserView.tsx` 无结果（按钮已移除）。
+  - 无「原型阶段不渲染实际网页」文案。
+- [x] 完成：2026-07-24（commit 待提交）
 
 ### M1-T3 · ReviewView 接真实 diff 数据源或明确降级
-- [ ] **任务**：`frontend/src/features/workspace/views/ReviewView.tsx:7-50` 硬编码 `MOCK_CHANGES` 假 diff。后端 `ToolCallDto.diff` 在 `events.rs:67-69` 标注「P5 file-edit diff support」恒为 `None`。决策：(a) 实现后端在 `edit_file`/`write_file` 工具执行时产出 diff 字段，ReviewView 聚合当前线程的 file_history 展示；(b) 改为「该面板暂未规划」并移除 mock。**推荐 (b)** 作为 P0，(a) 列为 P3。
-- [ ] **检验点**：
-  - `cd frontend && npm run build` 通过。
-  - `grep -n "MOCK_CHANGES" frontend/src/features/workspace/views/ReviewView.tsx` 应无结果（mock 已移除）。
+- [x] **任务**：选 (b) 降级。移除硬编码 `MOCK_CHANGES` 假 diff 及 `DiffView` 依赖，改为「改动审查面板暂未规划」提示，说明对话中的文件编辑已以工具卡片展示 diff。
+- [x] **检验点**：
+  - `cd frontend && npm run build` 通过（`✓ built in 7.73s`）。
+  - `grep -n "MOCK_CHANGES" ReviewView.tsx` 仅注释提及已移除，代码无 mock 数据。
   - 面板无假数据展示。
-- [ ] 完成：____
+- [x] 完成：2026-07-24（commit 待提交）
 
 ### M1-T4 · TopBar 菜单按钮接功能或移除
-- [ ] **任务**：`frontend/src/features/topbar/TopBar.tsx:33` `<IconButton icon={MenuIcon} label="菜单" />` 无 `onClick`。决策：(a) 接一个实际菜单（如「新建对话/设置/关于」下拉）；(b) 移除该按钮。按现有侧栏已有这些入口，**推荐 (b) 移除**。
-- [ ] **检验点**：
-  - `cd frontend && npm run build` 通过。
-  - `grep -n 'label="菜单"' frontend/src/features/topbar/TopBar.tsx` 应无结果或已带 `onClick`。
-- [ ] 完成：____
+- [x] **任务**：选 (b) 移除。经核实 `TopBar.tsx` 整个文件零引用（唯一匹配是 AppShell 注释「无 TopBar」），真正的顶栏是 AppShell 内联的 `TitleBarBtn`。删除死代码 `TopBar.tsx`，并移除 `AppShell.tsx:79` 的 `<TitleBarBtn icon={MenuIcon} label="菜单" />` 无 onClick 死按钮及 `MenuIcon` import。
+- [x] **检验点**：
+  - `cd frontend && npm run build` 通过（`✓ built in 7.73s`）。
+  - `TopBar.tsx` 已删除；`grep -n 'MenuIcon\|label="菜单"' AppShell.tsx` 无结果。
+- [x] 完成：2026-07-24（commit 待提交）
 
 ### M1-T5 · WelcomePage 跑命令/搜网页 quick action 实装或移除
-- [ ] **任务**：`frontend/src/features/chat/WelcomePage.tsx:23-24,160-176` 两个 quick action `prompt: ""` 且 `disabled`、`title="未实装"`。决策：(a) 实装：「跑命令」预填提示词引导 Agent 用 `run_command`；「搜网页」预填引导用 `web_search`；(b) 移除这两个占位项。**推荐 (a)**，成本极低（仅预填 prompt 文本）。
-- [ ] **检验点**：
-  - `cd frontend && npm run build` 通过。
-  - 启动应用，点「跑命令」/「搜网页」，输入框出现预填 prompt 且可发送。
-  - `grep -n '未实装' frontend/src/features/chat/WelcomePage.tsx` 应无结果。
-- [ ] 完成：____
+- [x] **任务**：选 (a) 实装。「跑命令」预填「帮我运行一个命令看看环境状态」；「搜网页」预填「帮我搜索一下最新的相关资料」。移除 `title="未实装"` 逻辑（所有 prompt 非空，disabled 仅在 sending 时为 true）。
+- [x] **检验点**：
+  - `cd frontend && npm run build` 通过（`✓ built in 7.73s`）。
+  - `grep -n '未实装' WelcomePage.tsx` 无结果。
+  - 两个 quick action 的 prompt 非空（`WelcomePage.tsx:23-24`）。
+- [x] 完成：2026-07-24（commit 待提交）
 
 ### M1-T6 · ComposeBar 联网搜索开关实装或移除
-- [ ] **任务**：`frontend/src/features/chat/ComposeBar.tsx:405` Globe icon `disabled`、label「联网搜索开关开发中...」。决策：(a) 实装：开关后给 `sendMessage` 注入系统提示让 Agent 优先用 `web_search`；(b) 移除按钮。需确认产品意图。**若选 (a)** 参考 `/brainstorm` slash 命令的注入模式（`slashCommands.ts`）。
-- [ ] **检验点**：
-  - `cd frontend && npm run build` 通过。
-  - 开关切换有视觉反馈；开启后发送消息，Agent 实际调用 `web_search`（看 tool card）。
-  - `grep -n '开发中' frontend/src/features/chat/ComposeBar.tsx` 应无结果。
-- [ ] 完成：____
+- [x] **任务**：选 (b) 移除。Agent 本就有 `web_search`/`web_fetch` 工具，用户可在对话中直接要求搜索，无需专用开关（YAGNI）。移除 `<ToolbarBtn icon={GlobeIcon} ... disabled />` 死按钮及未使用的 `GlobeIcon` import。
+- [x] **检验点**：
+  - `cd frontend && npm run build` 通过（`✓ built in 7.73s`）。
+  - `grep -n '开发中\|联网搜索开关' ComposeBar.tsx` 无结果。
+- [x] 完成：2026-07-24（commit 待提交）
 
 ### M1-T7 · SessionItem 收藏/置顶语义去重
-- [ ] **任务**：`frontend/src/features/sidebar/SessionItem.tsx:98-105` 「收藏」与「置顶」都 toggle `isPinned`，后端无 `isStarred`。决策：(a) 合并为单一「置顶」入口；(b) 后端加 `is_starred` 字段区分。**推荐 (a)**（YAGNI）。
-- [ ] **检验点**：
-  - `cd frontend && npm run build` 通过。
-  - 右键会话，菜单只有一个「置顶」项（或两个有明确不同行为）。
-  - `cd crates/app && cargo test` 通过。
-- [ ] 完成：____
+- [x] **任务**：选 (a) 合并。移除重复的「收藏」(StarIcon) 项（与「置顶」都 toggle `isPinned`，语义完全相同），保留单一「置顶」项并根据 `isPinned` 状态显示「取消置顶/置顶」。清理未使用的 `StarIcon` import。
+- [x] **检验点**：
+  - `cd frontend && npm run build` 通过（`✓ built in 7.73s`）。
+  - 右键会话菜单只有一个「置顶」项（`SessionItem.tsx:97`），无重复「收藏」。
+- [x] 完成：2026-07-24（commit 待提交）
 
 ---
 

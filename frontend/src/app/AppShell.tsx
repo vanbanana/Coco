@@ -8,7 +8,7 @@ import { RightPanel } from "@/features/workspace/RightPanel";
 import { BottomPanel } from "@/features/workspace/BottomPanel";
 import { WindowControls } from "@/shared/ui/WindowControls";
 import { Icon } from "@/shared/icons/Icon";
-import { MenuIcon, SidebarIcon, SearchIcon } from "@/shared/icons/set";
+import { SidebarIcon, SearchIcon } from "@/shared/icons/set";
 import type { Icon as PhIcon } from "@phosphor-icons/react";
 
 interface AppShellProps {
@@ -76,7 +76,6 @@ export function AppShell({ children }: AppShellProps) {
       >
         {/* 左侧操作按钮 */}
         <div className="flex items-center gap-0.5 px-2 shrink-0 no-drag">
-          <TitleBarBtn icon={MenuIcon} label="菜单" />
           <TitleBarBtn
             icon={SidebarIcon}
             label="折叠侧栏"

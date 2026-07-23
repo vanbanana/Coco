@@ -5,7 +5,6 @@ import {
   SendIcon,
   StopIcon,
   CodeIcon,
-  GlobeIcon,
 } from "@/shared/icons/set";
 import { ComposerModelSelector } from "./ComposerModelSelector";
 import { ComposerModeSelector } from "./ComposerModeSelector";
@@ -402,7 +401,6 @@ export function ComposeBar({
             ref.current?.focus();
           }}
         />
-        <ToolbarBtn icon={GlobeIcon} label="联网搜索开关开发中..." disabled />
 
         <div className="flex-1" />
 
