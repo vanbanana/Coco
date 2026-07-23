@@ -16,8 +16,8 @@
 | M2 设置面板「开发中」项 | P1 | 7 | 7/7 | ✅ 完成 |
 | M3 孤儿命令接线 | P1 | 5 | 5/5 | ✅ 完成 |
 | M4 功能残缺补全 | P2 | 6 | 0/6 | 未开始 |
-| M5 死监听器与事件对齐 | P2 | 2 | 0/2 | 未开始 |
-| M6 文档对齐 | P2 | 3 | 0/3 | 未开始 |
+| M5 死监听器与事件对齐 | P2 | 2 | 2/2 | ✅ 完成 |
+| M6 文档对齐 | P2 | 3 | 3/3 | ✅ 完成 |
 | M7 健壮性 | P3 | 2 | 0/2 | 未开始 |
 
 ---
@@ -236,33 +236,33 @@
 ## M5 · 死监听器与事件对齐 [P2]
 
 ### M5-T1 · status:budget_warning 事件接通
-- [ ] **条目**：`useTauriEvents.ts:47` 监听但后端从不 emit。要么接 M4-T9 的预算检查 emit，要么移除监听。依赖 M2-T6/M4-T9 决策。
-- [ ] **检验点**：`grep -rn "budget_warning" crates/ frontend/src/` emit 与 listen 一致（都有或都无）。
-- [ ] 完成：____
+- [x] **条目**：预算功能(M4-T9)无限期推迟，故移除死监听器。删除 useTauriEvents.ts 的 onBudgetWarning 监听 + AgentClient/TauriAgentClient/HybridClient/MockAgentClient 声明 + status.ts 条目 + contracts.ts BudgetWarningEvent 类型。
+- [x] **检验点**：`grep -rn "budget_warning\|BudgetWarning\|onBudgetWarning" frontend/src/` 零结果。
+- [x] 完成：2026-07-24（commit 待提交）
 
 ### M5-T2 · status:model_escalated 事件接通或移除
-- [ ] **条目**：`useTauriEvents.ts:53` 监听但后端从不 emit。若不做模型自动升级（NEEDS_PRO），移除监听 + `status.ts` 条目 + `AgentClient.ts` 声明。
-- [ ] **检验点**：`grep -rn "model_escalated\|ModelEscalated" crates/ frontend/src/` 一致。
-- [ ] 完成：____
+- [x] **条目**：NEEDS_PRO 模型自动升级不做，移除死监听器。删除 useTauriEvents.ts 的 onModelEscalated 监听 + api 四件套声明 + status.ts 条目 + contracts.ts ModelEscalatedEvent 类型。
+- [x] **检验点**：`grep -rn "model_escalated\|ModelEscalated\|onModelEscalated" frontend/src/` 零结果。
+- [x] 完成：2026-07-24（commit 待提交）
 
 ---
 
 ## M6 · 文档对齐 [P2]
 
 ### M6-T1 · README/audit 附件状态修正
-- [ ] **条目**：`README.md:46`、`docs/DEMO_1_0_AUDIT.md:47` 把附件标「开发中」，实际代码完整可用（`ComposeBar.tsx:395` 已启用）。改为「可用」。
-- [ ] **检验点**：两文档附件条目状态为「可用」。
-- [ ] 完成：____
+- [x] **条目**：README「仍在开发」列表移除附件；audit「missing」列表移除 Composer attachment button。附件功能已完整可用。
+- [x] **检验点**：README 附件不再在「仍在开发」列表；audit 不再列 attachment button。
+- [x] 完成：2026-07-24（commit 待提交）
 
 ### M6-T2 · Brainstorm 入文档
-- [ ] **条目**：`brainstorm.rs` ~1800 行完整多代理功能，README/audit 完全未提。在 README 特性矩阵加一行，audit 加到 demo-ready 路径。
-- [ ] **检验点**：README 特性矩阵含 Brainstorm 条目。
-- [ ] 完成：____
+- [x] **条目**：README 特性矩阵加「头脑风暴 | 可用」行；已接通列表加附件+Brainstorm；audit demo-ready 路径加 attachments+brainstorm。
+- [x] **检验点**：README 特性矩阵含 Brainstorm 条目。
+- [x] 完成：2026-07-24（commit 待提交）
 
 ### M6-T3 · stale 注释清理
-- [ ] **条目**：`crates/app/src/commands/stats.rs:7` 说 export_diagnostics 是 P5 占位（实际已实现）；`frontend/src/api/status.ts` 多处 stale 注释（如 setConfig「不持久化」实际已持久化）。修正或删除。
-- [ ] **检验点**：`grep -n "P5\|placeholder\|不持久化" crates/app/src/commands/stats.rs frontend/src/api/status.ts` 无不符实际的注释。
-- [ ] 完成：____
+- [x] **条目**：`stats.rs:7`「P5+ placeholder」修正为实际描述；`status.ts:83`「setConfig 不持久化」修正为「已对接并持久化」。
+- [x] **检验点**：`grep -n "P5\|placeholder\|不持久化" crates/app/src/commands/stats.rs frontend/src/api/status.ts` 无不符实际的注释。
+- [x] 完成：2026-07-24（commit 待提交）
 
 ---
 

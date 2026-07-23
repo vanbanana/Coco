@@ -178,6 +178,25 @@ impl McpManager {
         }
     }
 
+    /// Restart a single named server's connection: shut down the current
+    /// connection (aborting its connect/health task) and reconnect from the
+    /// trusted on-disk config. Returns `None` if `name` is not present in the
+    /// config so the command layer can surface a meaningful error.
+    ///
+    /// Unlike [`Self::reload`] this touches only `name` - other servers are
+    /// left alone. The on-disk config is re-read so a manual restart also
+    /// picks up any env-var / config edits since the last load.
+    pub async fn restart_connection(self: &Arc<Self>, name: &str) -> Option<()> {
+        let cfg = McpConfig::load_trusted(&self.config_path());
+        let server_cfg = cfg.servers.get(name)?.clone();
+
+        // Stop the existing task + connection (no-op if not currently tracked).
+        self.remove_connection(name).await;
+        // Re-add from the freshly loaded config, spawning a new connect loop.
+        self.add_connection(name, server_cfg).await;
+        Some(())
+    }
+
     /// Remove a server: abort its task, shut down the connection.
     pub async fn remove_connection(&self, name: &str) {
         if let Some(handle) = self.tasks.write().remove(name) {

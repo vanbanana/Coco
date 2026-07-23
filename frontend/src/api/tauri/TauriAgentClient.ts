@@ -81,8 +81,6 @@ import type {
   QuestionRequestEvent,
   StreamErrorEvent,
   StreamAbortedEvent,
-  BudgetWarningEvent,
-  ModelEscalatedEvent,
   TodosUpdatedEvent,
   ContextUsageEvent,
   BrainstormRunStartedEvent,
@@ -441,12 +439,6 @@ export class TauriAgentClient implements AgentClient {
   }
   onStreamAborted(cb: (e: StreamAbortedEvent) => void): Unsubscribe {
     return subscribe<StreamAbortedEvent>("stream:aborted", cb);
-  }
-  onBudgetWarning(cb: (e: BudgetWarningEvent) => void): Unsubscribe {
-    return subscribe<BudgetWarningEvent>("status:budget_warning", cb);
-  }
-  onModelEscalated(cb: (e: ModelEscalatedEvent) => void): Unsubscribe {
-    return subscribe<ModelEscalatedEvent>("status:model_escalated", cb);
   }
   onTodosUpdated(cb: (e: TodosUpdatedEvent) => void): Unsubscribe {
     return subscribe<TodosUpdatedEvent>("stream:todos_updated", cb);

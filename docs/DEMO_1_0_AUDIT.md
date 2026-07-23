@@ -6,7 +6,7 @@ Version: 1.0.0
 ## Demo-ready paths
 
 - Frontend is now inside this repository under `frontend`; Tauri builds from this repo and no longer depends on an external frontend folder.
-- Chat, threads, projects, model provider settings, permissions approval, MCP management, skills, hooks, output styles, usage/balance, PTY terminal, file browser, rewind, diagnostics export, web search, and web fetch have backend IPC/tool paths.
+- Chat, threads, projects, model provider settings, permissions approval, MCP management, skills, hooks, output styles, usage/balance, PTY terminal, file browser, rewind, diagnostics export, web search, web fetch, attachments, and multi-role brainstorm have backend IPC/tool paths.
 - Model/provider settings are persisted in `%APPDATA%/coco/config.json` through `save_providers`; runtime model calls read provider config from that file.
 - Web search settings are persisted in `%APPDATA%/coco/config.json` under `webSearch`; saving updates the running web tool state without app restart.
 - Demo defaults to dark theme when no setting exists.
@@ -44,7 +44,6 @@ Visible but marked as `开发中...` because backend execution is not implemente
 
 These are marked `开发中...` or disabled in the demo UI:
 
-- Composer attachment button.
 - Composer manual web search toggle.
 - Capabilities: automatic Pro upgrade and automatic compaction controls.
 - General: language and chat font-size controls.

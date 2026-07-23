@@ -69,8 +69,6 @@ import type {
   QuestionRequestEvent,
   StreamErrorEvent,
   StreamAbortedEvent,
-  BudgetWarningEvent,
-  ModelEscalatedEvent,
   TodosUpdatedEvent,
   ContextUsageEvent,
   BrainstormRunStartedEvent,
@@ -651,14 +649,6 @@ export class HybridClient implements AgentClient {
   onStreamAborted = (cb: (e: StreamAbortedEvent) => void): Unsubscribe =>
     this.subscribe("onStreamAborted", (c) => this.tauri.onStreamAborted(c),
       (c) => this.mock.onStreamAborted(c), cb);
-
-  onBudgetWarning = (cb: (e: BudgetWarningEvent) => void): Unsubscribe =>
-    this.subscribe("onBudgetWarning", (c) => this.tauri.onBudgetWarning(c),
-      (c) => this.mock.onBudgetWarning(c), cb);
-
-  onModelEscalated = (cb: (e: ModelEscalatedEvent) => void): Unsubscribe =>
-    this.subscribe("onModelEscalated", (c) => this.tauri.onModelEscalated(c),
-      (c) => this.mock.onModelEscalated(c), cb);
 
   onTodosUpdated = (cb: (e: TodosUpdatedEvent) => void): Unsubscribe =>
     this.subscribe("onTodosUpdated", (c) => this.tauri.onTodosUpdated(c),

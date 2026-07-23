@@ -4,7 +4,8 @@
 //! [`crate::dto::UsageStatsWindow`] window and converts cache-read tokens
 //! into USD savings via [`deepseek_core::pricing::cache_savings_usd`].
 //!
-//! `export_diagnostics` is still a P5+ placeholder.
+//! `export_diagnostics` returns a JSON snapshot of app/platform info,
+//! usage stats, and store counts (API key redacted).
 
 use deepseek_core::pricing::{self, ProviderId};
 use deepseek_state::UsageRepo;

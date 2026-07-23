@@ -232,7 +232,9 @@ fn turn_chat_opts(
                 thinking_type: "enabled".to_string(),
             }),
         }),
-        ProviderId::Other => None,
+        // Non-DeepSeek providers never send the DeepSeek-specific
+        // `extra_body.thinking` field (see provider-neutrality steering).
+        ProviderId::Openai | ProviderId::Anthropic | ProviderId::Other => None,
     };
     let thinking = if provider_id == "xiaomi" {
         Some(ThinkingConfig {

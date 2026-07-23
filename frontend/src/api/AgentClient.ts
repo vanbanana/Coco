@@ -58,8 +58,6 @@ import type {
   QuestionRequestEvent,
   StreamErrorEvent,
   StreamAbortedEvent,
-  BudgetWarningEvent,
-  ModelEscalatedEvent,
   TodosUpdatedEvent,
   ContextUsageEvent,
   BrainstormRunStartedEvent,
@@ -226,8 +224,6 @@ export interface AgentClient {
   onQuestionRequest(cb: (e: QuestionRequestEvent) => void): Unsubscribe;
   onStreamError(cb: (e: StreamErrorEvent) => void): Unsubscribe;
   onStreamAborted(cb: (e: StreamAbortedEvent) => void): Unsubscribe;
-  onBudgetWarning(cb: (e: BudgetWarningEvent) => void): Unsubscribe;
-  onModelEscalated(cb: (e: ModelEscalatedEvent) => void): Unsubscribe;
   onTodosUpdated(cb: (e: TodosUpdatedEvent) => void): Unsubscribe;
   onContextUsage(cb: (e: ContextUsageEvent) => void): Unsubscribe;
   onBrainstormRunStarted(cb: (e: BrainstormRunStartedEvent) => void): Unsubscribe;
@@ -332,8 +328,6 @@ export const EVENT_KEYS = [
   "onQuestionRequest",
   "onStreamError",
   "onStreamAborted",
-  "onBudgetWarning",
-  "onModelEscalated",
   "onTodosUpdated",
   "onContextUsage",
   "onBrainstormRunStarted",

@@ -43,19 +43,6 @@ export function useTauriEvents() {
       agentClient.onQuestionRequest(store.applyQuestionRequest),
       agentClient.onStreamError(store.applyStreamError),
       agentClient.onStreamAborted(store.applyStreamAborted),
-      // P4 永不 emit 但订阅必须挂着,等 P3 cost / escalation 实装时自动生效
-      agentClient.onBudgetWarning((e) => {
-        if (import.meta.env.DEV) {
-          // eslint-disable-next-line no-console
-          console.info("[budget:warning]", e);
-        }
-      }),
-      agentClient.onModelEscalated((e) => {
-        if (import.meta.env.DEV) {
-          // eslint-disable-next-line no-console
-          console.info("[model:escalated]", e);
-        }
-      }),
       agentClient.onTodosUpdated((e) => {
         store.applyTodosUpdated(e);
         if (e.todos.length > 0) {

@@ -43,6 +43,13 @@ pub enum ProviderId {
     /// threads + missing config so existing clients keep working.
     #[default]
     Deepseek,
+    /// OpenAI - `provider_type: "openai"`. Added M4-T1. Must stay at this
+    /// discriminant: DB rows store `as_str()` ("openai") and append-only
+    /// ordering means earlier variants never shift.
+    Openai,
+    /// Anthropic - `provider_type: "anthropic"`. Added M4-T1. Must stay at
+    /// this discriminant (see [`ProviderId::Openai`]).
+    Anthropic,
     /// Forward-compatible catch-all for unknown / future providers.
     /// `compute_cost` returns 0.0 + warns; callers must treat as "no
     /// pricing available" rather than "free".
@@ -55,6 +62,8 @@ impl ProviderId {
     pub fn as_str(self) -> &'static str {
         match self {
             ProviderId::Deepseek => "deepseek",
+            ProviderId::Openai => "openai",
+            ProviderId::Anthropic => "anthropic",
             ProviderId::Other => "other",
         }
     }
@@ -65,6 +74,8 @@ impl ProviderId {
     pub fn from_str_lossy(s: &str) -> Self {
         match s.to_ascii_lowercase().as_str() {
             "deepseek" => ProviderId::Deepseek,
+            "openai" => ProviderId::Openai,
+            "anthropic" => ProviderId::Anthropic,
             _ => ProviderId::Other,
         }
     }
@@ -132,6 +143,29 @@ impl UsageBreakdown {
                 cache_creation_tokens: 0,
                 output_tokens: u.completion_tokens as u64,
             },
+            // OpenAI bills a single `cached_tokens` tier. The current `Usage`
+            // struct does not yet carry that field, so until it is wired in
+            // we treat the whole prompt as uncached input (cache_miss =
+            // prompt_tokens) - the safe, provider-correct default that never
+            // mis-reports input as free cache hits. Do NOT read DeepSeek's
+            // `prompt_cache_hit_tokens` here.
+            ProviderId::Openai => Self {
+                cache_read_tokens: 0,
+                cache_miss_tokens: u.prompt_tokens as u64,
+                cache_creation_tokens: 0,
+                output_tokens: u.completion_tokens as u64,
+            },
+            // Anthropic bills `cache_read_input_tokens` and
+            // `cache_creation_input_tokens` separately. The current `Usage`
+            // struct does not yet carry those fields, so we fall back to
+            // treating the whole prompt as uncached input until wired in.
+            // Do NOT read DeepSeek's `prompt_cache_hit_tokens` here.
+            ProviderId::Anthropic => Self {
+                cache_read_tokens: 0,
+                cache_miss_tokens: u.prompt_tokens as u64,
+                cache_creation_tokens: 0,
+                output_tokens: u.completion_tokens as u64,
+            },
             ProviderId::Other => Self {
                 cache_read_tokens: 0,
                 cache_miss_tokens: u.prompt_tokens as u64,
@@ -158,6 +192,8 @@ fn pricing_for(provider: ProviderId, model: &str) -> Option<&'static ModelPricin
     // [`compute_cost`] / [`cache_savings_usd`] which already handle this.
     match provider {
         ProviderId::Deepseek => deepseek::pricing_for(model),
+        ProviderId::Openai => openai::pricing_for(model),
+        ProviderId::Anthropic => anthropic::pricing_for(model),
         ProviderId::Other => None,
     }
 }
@@ -237,9 +273,16 @@ mod tests {
     fn provider_id_round_trip_lossy() {
         assert_eq!(ProviderId::from_str_lossy("deepseek"), ProviderId::Deepseek);
         assert_eq!(ProviderId::from_str_lossy("DeepSeek"), ProviderId::Deepseek);
-        assert_eq!(ProviderId::from_str_lossy("openai"), ProviderId::Other);
+        assert_eq!(ProviderId::from_str_lossy("openai"), ProviderId::Openai);
+        assert_eq!(ProviderId::from_str_lossy("OpenAI"), ProviderId::Openai);
+        assert_eq!(
+            ProviderId::from_str_lossy("anthropic"),
+            ProviderId::Anthropic
+        );
         assert_eq!(ProviderId::from_str_lossy(""), ProviderId::Other);
         assert_eq!(ProviderId::Deepseek.as_str(), "deepseek");
+        assert_eq!(ProviderId::Openai.as_str(), "openai");
+        assert_eq!(ProviderId::Anthropic.as_str(), "anthropic");
         assert_eq!(ProviderId::Other.as_str(), "other");
     }
 
@@ -254,8 +297,18 @@ mod tests {
         assert_eq!(s, "\"deepseek\"");
         let back: ProviderId = serde_json::from_str("\"deepseek\"").unwrap();
         assert_eq!(back, ProviderId::Deepseek);
-        // Unknown string parses to Other thanks to #[serde(other)]
-        let other: ProviderId = serde_json::from_str("\"openai\"").unwrap();
+        // New variants round-trip too.
+        assert_eq!(
+            serde_json::to_string(&ProviderId::Openai).unwrap(),
+            "\"openai\""
+        );
+        let openai: ProviderId = serde_json::from_str("\"openai\"").unwrap();
+        assert_eq!(openai, ProviderId::Openai);
+        let anthropic: ProviderId = serde_json::from_str("\"anthropic\"").unwrap();
+        assert_eq!(anthropic, ProviderId::Anthropic);
+        // Truly-unknown string parses to Other thanks to #[serde(other)]
+        // (which must stay on the last variant).
+        let other: ProviderId = serde_json::from_str("\"some-future-provider\"").unwrap();
         assert_eq!(other, ProviderId::Other);
     }
 
@@ -301,5 +354,21 @@ mod tests {
         assert_eq!(other.cache_read_tokens, 0);
         assert_eq!(other.cache_miss_tokens, 1000);
         assert_eq!(other.output_tokens, 50);
+
+        // OpenAI: Usage does not yet carry `cached_tokens`, so fall back to
+        // all-prompt-as-uncached. Must NOT read DeepSeek's cache-hit field.
+        let oai = UsageBreakdown::from_usage(ProviderId::Openai, &u);
+        assert_eq!(oai.cache_read_tokens, 0);
+        assert_eq!(oai.cache_miss_tokens, 1000);
+        assert_eq!(oai.cache_creation_tokens, 0);
+        assert_eq!(oai.output_tokens, 50);
+
+        // Anthropic: Usage does not yet carry cache_read/cache_creation
+        // fields, so fall back to all-prompt-as-uncached.
+        let ant = UsageBreakdown::from_usage(ProviderId::Anthropic, &u);
+        assert_eq!(ant.cache_read_tokens, 0);
+        assert_eq!(ant.cache_miss_tokens, 1000);
+        assert_eq!(ant.cache_creation_tokens, 0);
+        assert_eq!(ant.output_tokens, 50);
     }
 }

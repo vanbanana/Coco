@@ -80,7 +80,7 @@ export const CONTRACT_STATUS: Record<EndpointKey, ContractStatus> = {
   abortTurn: "connected",
   approveTool: "connected",
   submitAnswers: "connected",
-  // Models / Config (4) — 全部 P4 实化(setConfig 不持久化但形态对, P3 补行为)
+  // Models / Config (4) - 全部已对接并持久化到 config.json
   listModels: "connected",
   switchModel: "connected",
   getConfig: "connected",
@@ -145,12 +145,6 @@ export const CONTRACT_STATUS: Record<EndpointKey, ContractStatus> = {
   onQuestionRequest: "connected",
   onStreamError: "connected",
   onStreamAborted: "connected",
-  // 注: onBudgetWarning / onModelEscalated 按协议 §5 P4 永远不 emit
-  // (P3 实现 cost/escalation 时才会触发 callback). listen 订阅本身形态
-  // 正确, 后端 e1a8eda 已 wire 事件名 → connected 状态合理(只是 callback
-  // 在 P4 期间永远不会被调用, 不影响其他端点验证).
-  onBudgetWarning: "connected",
-  onModelEscalated: "connected",
   // P6: todo_write 工具产物,后端 stream:todos_updated 已 emit + 有 shape 测试
   onTodosUpdated: "connected",
   onContextUsage: "connected",

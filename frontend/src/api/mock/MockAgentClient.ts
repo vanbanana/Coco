@@ -70,8 +70,6 @@ import type {
   QuestionRequestEvent,
   StreamErrorEvent,
   StreamAbortedEvent,
-  BudgetWarningEvent,
-  ModelEscalatedEvent,
   TodosUpdatedEvent,
   ContextUsageEvent,
   BrainstormRunStartedEvent,
@@ -602,12 +600,6 @@ export class MockAgentClient implements AgentClient {
     return noopUnsub;
   }
   onStreamAborted(_cb: (e: StreamAbortedEvent) => void): Unsubscribe {
-    return noopUnsub;
-  }
-  onBudgetWarning(_cb: (e: BudgetWarningEvent) => void): Unsubscribe {
-    return noopUnsub;
-  }
-  onModelEscalated(_cb: (e: ModelEscalatedEvent) => void): Unsubscribe {
     return noopUnsub;
   }
   onTodosUpdated(_cb: (e: TodosUpdatedEvent) => void): Unsubscribe {

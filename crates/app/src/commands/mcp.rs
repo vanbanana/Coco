@@ -89,14 +89,17 @@ pub async fn toggle_mcp_server(
     Ok(())
 }
 
-/// Force a full reload from mcp.json (manual refresh).
+/// Restart a single server's connection (disconnect + reconnect from the
+/// on-disk config). Only the named server is affected - other servers are
+/// left running.
 #[tauri::command]
 pub async fn restart_mcp_server(
     state: tauri::State<'_, AppState>,
     name: String,
 ) -> Result<(), String> {
-    let _ = name; // reload reconnects all servers including this one
-    state.mcp.reload_from_disk().await;
+    if state.mcp.restart_connection(&name).await.is_none() {
+        return Err(format!("no MCP server named '{name}'"));
+    }
     Ok(())
 }
 

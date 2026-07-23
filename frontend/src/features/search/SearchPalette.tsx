@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouterStore } from "@/stores/routerStore";
 import { useSessionStore } from "@/stores/sessionStore";
+import { useProjectStore } from "@/stores/projectStore";
 import { agentClient, type ThreadSummary } from "@/api";
 import { Dialog } from "@/shared/ui/Dialog";
 import { Icon } from "@/shared/icons/Icon";
@@ -8,15 +9,17 @@ import {
   SearchIcon,
   ChatIcon,
   SkillIcon,
+  ProjectsIcon,
   CaretRightIcon,
 } from "@/shared/icons/set";
 import { formatRelative } from "@/shared/lib/time";
 import { cn } from "@/shared/lib/cn";
 
 /**
- * 全局搜索 — Cmd+K / Ctrl+K 唤起.
+ * 全局搜索 - Cmd+K / Ctrl+K 唤起.
  *
  * 搜索对话走 agentClient.searchThreads (后端 SQL 全表扫描,不限已加载列表).
+ * 项目搜索走 useProjectStore (App 启动时已 loadProjects),按 name/path 过滤.
  * 200ms debounce.空 query 时 fallback 到 sessionStore.threads 的前 8 条.
  */
 export function SearchPalette() {
@@ -25,6 +28,8 @@ export function SearchPalette() {
   const navigate = useRouterStore((s) => s.navigate);
 
   const fallbackThreads = useSessionStore((s) => s.threads);
+  const projects = useProjectStore((s) => s.projects);
+  const loadProjects = useProjectStore((s) => s.loadProjects);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<ThreadSummary[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -34,9 +39,12 @@ export function SearchPalette() {
     if (open) {
       setQuery("");
       setResults([]);
+      // Ensure the project list is fresh even if a project was added since
+      // the last app-level load.
+      void loadProjects();
       setTimeout(() => inputRef.current?.focus(), 50);
     }
-  }, [open]);
+  }, [open, loadProjects]);
 
   // Debounced search
   useEffect(() => {
@@ -59,6 +67,16 @@ export function SearchPalette() {
     ? results.slice(0, 8)
     : fallbackThreads.slice(0, 8);
 
+  const q = query.trim().toLowerCase();
+  const matchedProjects = projects
+    .filter(
+      (p) =>
+        !q ||
+        p.name.toLowerCase().includes(q) ||
+        p.path.toLowerCase().includes(q),
+    )
+    .slice(0, 4);
+
   const items = [
     ...displayThreads.map((t) => ({
       kind: "thread" as const,
@@ -68,6 +86,35 @@ export function SearchPalette() {
       action: () => {
         navigate({ page: "chat", threadId: t.id });
         close();
+      },
+    })),
+    ...matchedProjects.map((p) => ({
+      kind: "project" as const,
+      id: `project-${p.id}`,
+      title: p.name,
+      subtitle:
+        p.threadCount > 0
+          ? `${p.threadCount} 对话`
+          : formatRelative(p.lastUsedAt),
+      action: () => {
+        // Projects have no dedicated route - jump to the most recent thread
+        // in the project, or (if none yet) create a new one bound to it,
+        // mirroring the sidebar's "New Thread" action.
+        const recent = fallbackThreads
+          .filter((t) => t.projectId === p.id)
+          .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
+        if (recent) {
+          navigate({ page: "chat", threadId: recent.id });
+          close();
+          return;
+        }
+        void agentClient
+          .createThread({ projectId: p.id, cwd: p.path })
+          .then((summary) => {
+            void useSessionStore.getState().loadThreads();
+            navigate({ page: "chat", threadId: summary.id });
+            close();
+          });
       },
     })),
     ...[
@@ -135,7 +182,11 @@ export function SearchPalette() {
           ) : (
             items.map((it, i) => {
               const ItemIcon =
-                it.kind === "thread" ? ChatIcon : (it as any).icon;
+                it.kind === "thread"
+                  ? ChatIcon
+                  : it.kind === "project"
+                    ? ProjectsIcon
+                    : (it as any).icon;
               return (
                 <button
                   key={it.id}

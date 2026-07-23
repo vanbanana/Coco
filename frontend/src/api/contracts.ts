@@ -1015,22 +1015,8 @@ export interface StreamAbortedEvent {
   messageId: string;
 }
 
-export interface BudgetWarningEvent {
-  threadId: string;
-  spentUsd: number;
-  limitUsd: number;
-  pct: number;
-}
-
-export interface ModelEscalatedEvent {
-  threadId: string;
-  fromModel: string;
-  toModel: string;
-  reason: string;
-}
-
 /**
- * 任务列表更新事件 — 模型每次调 todo_write 后 emit.
+ * 任务列表更新事件 - 模型每次调 todo_write 后 emit.
  * todos 是整列表全量替换(不是增量).per-thread 内存缓存,不落库.
  */
 export interface TodosUpdatedEvent {
