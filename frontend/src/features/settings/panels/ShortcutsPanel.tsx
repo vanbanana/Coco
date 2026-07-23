@@ -1,18 +1,22 @@
 import { PanelTitle, Section } from "./_shared";
 
+/**
+ * 快捷键参考 - 只列出实际在 App.tsx 注册的全局快捷键.
+ * 本面板为只读参考, 不可配置.
+ */
 const SHORTCUTS = [
-  { label: "新对话", binding: "Ctrl+N" },
   { label: "搜索对话", binding: "Ctrl+K" },
   { label: "折叠侧栏", binding: "Ctrl+B" },
-  { label: "停止生成", binding: "Esc" },
-  { label: "在新窗口打开当前对话", binding: "Ctrl+Shift+O" },
+  { label: "切换右侧面板", binding: "Ctrl+Alt+B" },
+  { label: "切换底部面板", binding: "Ctrl+J" },
   { label: "打开开发者面板", binding: "Ctrl+Shift+D" },
+  { label: "停止生成 / 关闭弹窗", binding: "Esc" },
 ];
 
 export function ShortcutsPanel() {
   return (
     <div>
-      <PanelTitle title="快捷键" description="常用操作的键盘绑定" />
+      <PanelTitle title="快捷键" description="常用操作的键盘绑定 (只读参考)" />
 
       <Section>
         {SHORTCUTS.map((s) => (

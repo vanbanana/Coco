@@ -76,8 +76,19 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
-  /* body 不滚 — 让每个容器自己滚 */
+  /* body 不滚 - 让每个容器自己滚 */
   overflow: hidden;
+}
+
+/* 对话字号 - 通过 root font-size 缩放全局 rem 单位 */
+[data-font-size="small"] {
+  font-size: 13px;
+}
+[data-font-size="medium"] {
+  font-size: 14px;
+}
+[data-font-size="large"] {
+  font-size: 15.5px;
 }
 
 code,

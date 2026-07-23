@@ -115,20 +115,20 @@ export function DeveloperPanel() {
       <Section title="日志">
         <Row
           label="日志级别"
-          description="ERROR > WARN > INFO > DEBUG > TRACE"
-          control={<Pill tone="warning">开发中...</Pill>}
+          description="ERROR > WARN > INFO > DEBUG > TRACE (当前通过 RUST_LOG 环境变量在启动时配置)"
+          control={<Pill tone="neutral">运行时切换暂未规划</Pill>}
         />
         <Row
           label="完整 prompt dump"
-          description="开启后每次 LLM 调用记录完整 request/response (磁盘占用大)"
-          control={<Pill tone="warning">开发中...</Pill>}
+          description="每次 LLM 调用记录完整 request/response (磁盘占用大)"
+          control={<Pill tone="neutral">暂未规划</Pill>}
         />
       </Section>
 
       <Section title="诊断">
         <Row
           label="导出诊断包"
-          description="最近 100 条日志 + config (脱敏 API key) + 系统信息"
+          description="用量统计 + 配置快照 (脱敏 API key) + 系统信息"
           control={
             <Button
               variant="secondary"
@@ -150,10 +150,10 @@ export function DeveloperPanel() {
         )}
         <Row
           label="数据库路径"
-          description="SQLite 文件位置"
+          description={diagnosticsPath ? `${diagnosticsPath} (同目录下的 state.db)` : "导出诊断包后在此显示数据目录"}
           control={
-            <Pill tone="warning" icon={ExternalLinkIcon}>
-              开发中...
+            <Pill tone="neutral" icon={ExternalLinkIcon}>
+              {diagnosticsPath ? "已显示" : "待导出"}
             </Pill>
           }
         />

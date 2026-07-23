@@ -40,8 +40,18 @@ export function App() {
       .then(() => {
         const settings = useSettingsStore.getState();
         useUiStore.getState().setTheme(settings.theme);
+        document.documentElement.setAttribute(
+          "data-font-size",
+          settings.ui.fontSize,
+        );
       });
   }, [loadProjects, loadThreads]);
+
+  // 字号变化时同步到 root 属性 (供 CSS 调整消息正文基准字号)
+  const fontSize = useSettingsStore((s) => s.ui.fontSize);
+  useEffect(() => {
+    document.documentElement.setAttribute("data-font-size", fontSize);
+  }, [fontSize]);
 
   useEffect(() => {
     if (route.page === "chat") void loadThread(route.threadId);

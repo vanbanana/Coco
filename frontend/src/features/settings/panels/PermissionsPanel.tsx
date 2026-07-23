@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { agentClient, type PermissionMode, type PermissionRule } from "@/api";
 import { useActiveThread } from "@/stores/chatStore";
+import { useSettingsStore } from "@/stores/settingsStore";
 import { PanelTitle, Section, Row } from "./_shared";
 import { Pill } from "@/shared/ui/Pill";
 import { Icon } from "@/shared/icons/Icon";
@@ -26,6 +27,8 @@ const MODE_OPTIONS: PermissionMode[] = [
 export function PermissionsPanel() {
   const thread = useActiveThread();
   const [rules, setRules] = useState<PermissionRule[]>([]);
+  const permissionMode = useSettingsStore((s) => s.permissionMode);
+  const update = useSettingsStore((s) => s.update);
 
   useEffect(() => {
     if (!thread) return;
@@ -52,9 +55,11 @@ export function PermissionsPanel() {
           description="影响新建 thread 的初始 permissionMode (当前 thread 切换在 ComposeBar 右下角)"
           control={
             <select
-              defaultValue="default"
-              disabled
-              className="h-8 px-2 rounded-md text-sm bg-input-bg border border-border-default text-text-primary outline-none opacity-50 cursor-not-allowed"
+              value={permissionMode}
+              onChange={(e) =>
+                update({ permissionMode: e.target.value as PermissionMode })
+              }
+              className="h-8 px-2 rounded-md text-sm bg-input-bg border border-border-default text-text-primary outline-none focus:border-border-focus"
             >
               {MODE_OPTIONS.map((m) => (
                 <option key={m} value={m}>
@@ -140,8 +145,8 @@ export function PermissionsPanel() {
       <Section title="审批行为">
         <Row
           label="审批超时自动拒绝"
-          description="60 秒未响应视为拒绝,避免阻塞"
-          control={<Pill tone="warning">开发中...</Pill>}
+          description="300 秒未响应视为拒绝,避免阻塞 (固定值,暂不可配)"
+          control={<Pill tone="neutral">已生效</Pill>}
         />
       </Section>
     </div>

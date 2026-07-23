@@ -42,12 +42,24 @@ export function GeneralPanel() {
         <Row
           label="界面语言"
           description="侧栏、菜单、按钮文案"
-          control={<Pill tone="warning">开发中...</Pill>}
+          control={<Pill tone="neutral">多语言规划中</Pill>}
         />
         <Row
           label="对话字号"
           description="影响消息正文阅读舒适度"
-          control={<Pill tone="warning">开发中...</Pill>}
+          control={
+            <select
+              value={ui.fontSize}
+              onChange={(e) =>
+                updateUi({ fontSize: e.target.value as "small" | "medium" | "large" })
+              }
+              className="h-8 px-2 rounded-md text-sm bg-input-bg border border-border-default text-text-primary outline-none focus:border-border-focus"
+            >
+              <option value="small">小</option>
+              <option value="medium">中</option>
+              <option value="large">大</option>
+            </select>
+          }
         />
       </Section>
 

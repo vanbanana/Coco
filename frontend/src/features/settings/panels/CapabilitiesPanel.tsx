@@ -1,7 +1,11 @@
+import { useSettingsStore } from "@/stores/settingsStore";
 import { PanelTitle, Section, Row } from "./_shared";
 import { Pill } from "@/shared/ui/Pill";
 
 export function CapabilitiesPanel() {
+  const compaction = useSettingsStore((s) => s.compaction);
+  const update = useSettingsStore((s) => s.update);
+
   return (
     <div>
       <PanelTitle
@@ -18,24 +22,35 @@ export function CapabilitiesPanel() {
         <Row
           label="自动升级到 Pro"
           description="检测到 <<<NEEDS_PRO>>> 信号时自动切换 (实验性)"
-          control={<Pill tone="warning">开发中...</Pill>}
+          control={<Pill tone="neutral">暂未规划</Pill>}
         />
       </Section>
 
       <Section title="自动压缩">
         <Row
           label="超过阈值时自动 compact"
-          description="当 context 占用 ≥ 70% 时合并历史 turn"
-          control={<Pill tone="warning">开发中...</Pill>}
+          description={`当 context 占用 ≥ ${Math.round(compaction.triggerRatio * 100)}% 时合并历史 turn (引擎已实装)`}
+          control={<Pill tone="success">已生效</Pill>}
         />
         <Row
           label="保留最近 turn 数"
           description="自动压缩时不动最近 N 个完整 turn"
           control={
-            <select disabled defaultValue="3" className="h-8 px-2 rounded-md text-sm bg-input-bg border border-border-default text-text-primary outline-none opacity-50 cursor-not-allowed">
-              <option>2</option>
-              <option>3</option>
-              <option>5</option>
+            <select
+              value={compaction.keepRecentTurns}
+              onChange={(e) =>
+                update({
+                  compaction: {
+                    ...compaction,
+                    keepRecentTurns: Number(e.target.value),
+                  },
+                })
+              }
+              className="h-8 px-2 rounded-md text-sm bg-input-bg border border-border-default text-text-primary outline-none focus:border-border-focus"
+            >
+              <option value={2}>2</option>
+              <option value={3}>3</option>
+              <option value={5}>5</option>
             </select>
           }
         />

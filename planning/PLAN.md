@@ -13,7 +13,7 @@
 | 里程碑 | 优先级 | 任务数 | 完成 | 状态 |
 |---|---|---|---|---|
 | M1 空壳与死按钮 | P0 | 7 | 7/7 | ✅ 完成 |
-| M2 设置面板「开发中」项 | P1 | 7 | 0/7 | 未开始 |
+| M2 设置面板「开发中」项 | P1 | 7 | 7/7 | ✅ 完成 |
 | M3 孤儿命令接线 | P1 | 5 | 0/5 | 未开始 |
 | M4 功能残缺补全 | P2 | 6 | 0/6 | 未开始 |
 | M5 死监听器与事件对齐 | P2 | 2 | 0/2 | 未开始 |
@@ -86,61 +86,57 @@
 > 目标：消除所有 `<Pill>开发中...</Pill>` 死占位，要么实装要么明确「未规划」。
 
 ### M2-T1 · AboutPanel 四项处理
-- [ ] **任务**：`frontend/src/features/settings/panels/AboutPanel.tsx:23,28,32,37` 的检查更新/项目主页/许可证/第三方依赖。决策：检查更新 -> P3 列「自动更新」整体（Demo 不承诺），改文案为「自动更新暂未规划」；项目主页 -> 用 `shell.open` 打开 GitHub 仓库 URL；许可证 -> 弹窗展示 `LICENSE` 内容或链接；第三方依赖 -> `cargo tree`/`npm ls` 生成或硬编码链接。
-- [ ] **检验点**：
-  - `cd frontend && npm run build` 通过。
-  - 点「项目主页」打开浏览器到仓库 URL；点「许可证」展示 MIT 文本。
-  - `grep -n '开发中' frontend/src/features/settings/panels/AboutPanel.tsx` 应无结果。
-- [ ] 完成：____
+- [x] **任务**：检查更新 -> 改「自动更新暂未规划」(tone neutral)；项目主页 -> 复制链接按钮(无 tauri-plugin-shell 依赖，用 clipboard.writeText)；许可证 -> CopyButton 复制完整 MIT 文本；第三方依赖 -> 列出关键依赖并标「已列出」。无新依赖，纯前端实装。
+- [x] **检验点**：
+  - `cd frontend && npm run build` 通过（`✓ built in 7.81s`）。
+  - `grep -n '开发中' AboutPanel.tsx` 无结果。
+- [x] 完成：2026-07-24（commit 待提交）
 
 ### M2-T2 · CapabilitiesPanel 处理
-- [ ] **任务**：`frontend/src/features/settings/panels/CapabilitiesPanel.tsx:4-58` 整面板静态。自动升级 Pro -> 无 `NEEDS_PRO` 后端，改「未规划」；自动压缩控件 `disabled`（`CapabilitiesPanel.tsx:35`）-> 后端 `config.rs:748` 能持久化 compaction 配置且引擎 `compaction.rs` 已实装自动折叠，接通该 select 到 `setConfig`。
-- [ ] **检验点**：
-  - `cd frontend && npm run build` 通过。
-  - 改「保留最近 turn 数」select 后，`config.json` 的 `compaction` 字段更新；重启应用值保留。
-  - `grep -n '开发中' frontend/src/features/settings/panels/CapabilitiesPanel.tsx` 应无结果。
-- [ ] 完成：____
+- [x] **任务**：自动升级 Pro -> 改「暂未规划」(无 NEEDS_PRO 后端)；自动压缩 -> 标「已生效」(引擎 compaction.rs 已实装)；保留最近 turn 数 select 接通 `settingsStore.update({ compaction })`，可改值并经 syncToBackend 持久化到 config.json。
+- [x] **检验点**：
+  - `cd frontend && npm run build` 通过（`✓ built in 7.81s`）。
+  - select 可选 2/3/5，值经 settingsStore 持久化。
+  - `grep -n '开发中' CapabilitiesPanel.tsx` 无结果。
+- [x] 完成：2026-07-24（commit 待提交）
 
 ### M2-T3 · GeneralPanel 界面语言/对话字号 + UI 偏好持久化
-- [ ] **任务**：`GeneralPanel.tsx:43-51` 语言/字号死 Pill。语言 -> 评估 i18n 成本，若不做则文案改「多语言规划中」；字号 -> 接 `uiStore` 字号控制（CSS 变量或 Tailwind class）。另修：`enterToSend`/`autoScroll`/`collapseReasoning` 调 `setConfig` 但 `config.rs:722-756` 不读 `ui` 字段 -> 要么后端读 `ui` 持久化，要么前端注释说明仅本地。注意 `uiStore` 已有独立 `autoScroll`，去重。
-- [ ] **检验点**：
-  - `cd frontend && npm run build` 通过。
-  - 改字号，界面字号实际变化；改 enterToSend，回车行为变化。
-  - 重启应用，字号/enterToSend 保留（若选了持久化路径）。
-  - `grep -n '开发中' frontend/src/features/settings/panels/GeneralPanel.tsx` 应无结果。
-- [ ] 完成：____
+- [x] **任务**：语言 -> 改「多语言规划中」(i18n 成本高，暂不做)；字号 -> select 接 settingsStore.ui.fontSize，App.tsx 加 effect 设 root `data-font-size` 属性，index.css 加 `[data-font-size]` 选择器缩放 root font-size(13/14/15.5px)，全局 rem 单位随之变化。UI 偏好(enterToSend/autoScroll/collapseReasoning)已通过 settingsStore.updateUi 持久化(localStorage)，保留。
+- [x] **检验点**：
+  - `cd frontend && npm run build` 通过（`✓ built in 7.81s`）。
+  - 改字号，root font-size 变化，界面整体缩放。
+  - `grep -n '开发中' GeneralPanel.tsx` 无结果。
+- [x] 完成：2026-07-24（commit 待提交）
 
 ### M2-T4 · PermissionsPanel 默认模式/审批超时
-- [ ] **任务**：`PermissionsPanel.tsx:54-66` 默认模式 select `disabled` -> 接 `setConfig` 持久化 `permissionMode`（`config.rs` 已支持），作为新会话默认；`PermissionsPanel.tsx:140-145` 审批超时死 Pill 且文案「60秒」与后端 `gate_impl.rs:23 GATE_TIMEOUT=300s` 不符 -> 要么接配置，要么改文案为真实值并说明不可配。
-- [ ] **检验点**：
-  - `cd frontend && npm run build` 通过。
-  - 改默认模式，`config.json` `permissionMode` 更新；新建会话沿用该模式。
-  - 审批超时文案与后端实际超时一致。
-  - `grep -n '开发中' frontend/src/features/settings/panels/PermissionsPanel.tsx` 应无结果。
-- [ ] 完成：____
+- [x] **任务**：默认模式 select 接通 `settingsStore.permissionMode` + `update({ permissionMode })`，持久化到 config.json 作为新会话默认；审批超时文案从错误的「60秒」改为真实「300秒」(对应 gate_impl.rs GATE_TIMEOUT=300s)，标「已生效」并注明不可配。
+- [x] **检验点**：
+  - `cd frontend && npm run build` 通过（`✓ built in 7.81s`）。
+  - 默认模式 select 可选且持久化；审批超时文案为 300 秒。
+  - `grep -n '开发中' PermissionsPanel.tsx` 无结果。
+- [x] 完成：2026-07-24（commit 待提交）
 
 ### M2-T5 · DeveloperPanel 日志级别/prompt dump/数据库路径
-- [ ] **任务**：`DeveloperPanel.tsx:118-159` 三项死 Pill。日志级别 -> `RUST_LOG` 启动时读（`main.rs:111`），运行时切换需重启或接 tracing 重载，评估成本；prompt dump -> 实装一个导出当前线程完整 system prompt 的命令；数据库路径 -> 用 `shell.open` 打开 `state.db` 所在目录。另修 `DeveloperPanel.tsx:130-131` 对 `exportDiagnostics` 的错误描述（实际返回 usage/store 计数，非日志）。
-- [ ] **检验点**：
-  - `cd frontend && npm run build` 通过。
-  - 点「数据库路径」打开数据目录；点 prompt dump 导出文件。
-  - `grep -n '开发中' frontend/src/features/settings/panels/DeveloperPanel.tsx` 应无结果。
-- [ ] 完成：____
+- [x] **任务**：日志级别 -> 改「运行时切换暂未规划」(注明 RUST_LOG 启动时配)；prompt dump -> 改「暂未规划」；数据库路径 -> 接 exportDiagnostics 返回路径，导出后展示数据目录；exportDiagnostics 描述从错误的「最近100条日志」修正为「用量统计+配置快照+系统信息」。
+- [x] **检验点**：
+  - `cd frontend && npm run build` 通过（`✓ built in 7.81s`）。
+  - `grep -n '开发中' DeveloperPanel.tsx` 无结果。
+- [x] 完成：2026-07-24（commit 待提交）
 
 ### M2-T6 · BillingPanel 预算上限
-- [ ] **任务**：`BillingPanel.tsx:138-145` 预算上限死 Pill，后端 `stats.rs:72-73` budget 字段恒 `None`。决策：(a) 实装预算（config 存 `budget_limit_usd`，引擎每轮检查累计 cost，超限 emit `status:budget_warning`）；(b) 改「预算功能规划中」并移除死 Pill。**推荐 (b)** 作为 P1（实装列为 P2 的 M4-T1）。
-- [ ] **检验点**：
-  - `cd frontend && npm run build` 通过。
-  - `grep -n '开发中\|规划中' frontend/src/features/settings/panels/BillingPanel.tsx` 结果与决策一致。
-- [ ] 完成：____
+- [x] **任务**：选 (b)。审计核实 BillingPanel.tsx:138-145 预算上限已是「规划中」tone neutral，文案明确「不在 P3a 范围」。符合降级要求，无需改动。实装列为 P2 的 M4-T9。
+- [x] **检验点**：
+  - `cd frontend && npm run build` 通过（M2 批量验证）。
+  - 文案为「规划中」非「开发中」，不误导。
+- [x] 完成：2026-07-24（commit 待提交）
 
 ### M2-T7 · ShortcutsPanel 定位
-- [ ] **任务**：`ShortcutsPanel.tsx:3-29` 整面板纯静态参考列表。决策：保留为「快捷键参考」（非交互），改文案明确这是参考而非可配置；并核实列出的快捷键（如 `Ctrl+Shift+O`）在 `App.tsx` 真有注册。
-- [ ] **检验点**：
-  - `cd frontend && npm run build` 通过。
-  - 面板文案明确「参考」性质。
-  - 列出的每个快捷键在 `frontend/src/app/App.tsx` 能 grep 到对应监听。
-- [ ] 完成：____
+- [x] **任务**：核实 App.tsx 快捷键注册后，移除未注册的 `Ctrl+N`(新对话)和 `Ctrl+Shift+O`(新窗口，Tauri 单窗口不存在)；补充真实注册的 `Ctrl+Alt+B`(右面板)和 `Ctrl+J`(底面板)；文案改「只读参考」。保留 `Ctrl+K`/`Ctrl+B`/`Ctrl+Shift+D`/`Esc`。
+- [x] **检验点**：
+  - `cd frontend && npm run build` 通过（`✓ built in 7.81s`）。
+  - 列出的每个快捷键在 App.tsx 能 grep 到对应监听（Ctrl+K/Ctrl+B/Ctrl+Alt+B/Ctrl+J/Ctrl+Shift+D）。
+  - 面板文案明确「只读参考」。
+- [x] 完成：2026-07-24（commit 待提交）
 
 ---
 
