@@ -286,6 +286,7 @@ pub fn dispatch_engine_event_scoped(
             result,
             duration_ms,
             error_message,
+            diff,
         } => {
             let _ = app.emit(
                 "stream:tool_call_update",
@@ -296,7 +297,11 @@ pub fn dispatch_engine_event_scoped(
                     status: status_to_str(status).into(),
                     input,
                     result,
-                    diff: None,
+                    diff: diff.map(|d| ToolDiffDto {
+                        path: d.path,
+                        before: d.before,
+                        after: d.after,
+                    }),
                     duration_ms,
                     error_message,
                     agent_id,
@@ -472,10 +477,11 @@ mod tests {
         assert_eq!(v["toolCall"]["errorMessage"], serde_json::Value::Null);
     }
 
-    /// `tool_call_update` carries `diff: null` always in P4. P5 will fill
-    /// in for filesystem edit tools.
+    /// `tool_call_update` carries a structured diff for edit_file/write_file
+    /// (populated by the engine) and `null` for other tools.
     #[test]
-    fn tool_call_update_diff_is_always_null_in_p4() {
+    fn tool_call_update_diff_is_populated_for_file_tools() {
+        // Non-file tool: diff is null.
         let p = ToolCallUpdatePayload {
             thread_id: "th_1".into(),
             message_id: "msg_1".into(),
@@ -494,6 +500,32 @@ mod tests {
         assert_eq!(v["diff"], serde_json::Value::Null);
         assert_eq!(v["durationMs"], 42);
         assert_eq!(v["errorMessage"], serde_json::Value::Null);
+    }
+
+    /// When the engine provides a diff (edit_file/write_file success), it
+    /// must serialize as a structured object, not null.
+    #[test]
+    fn tool_call_update_diff_is_object_when_populated() {
+        let p = ToolCallUpdatePayload {
+            thread_id: "th_1".into(),
+            message_id: "msg_1".into(),
+            tool_use_id: "toolu_02".into(),
+            status: "success".into(),
+            input: None,
+            result: Some("OK".into()),
+            diff: Some(ToolDiffDto {
+                path: "src/main.rs".into(),
+                before: "fn main() {}".into(),
+                after: "fn main() { println!(); }".into(),
+            }),
+            duration_ms: Some(10),
+            error_message: None,
+            agent_id: None,
+        };
+        let v = serde_json::to_value(&p).unwrap();
+        assert_eq!(v["diff"]["path"], "src/main.rs");
+        assert_eq!(v["diff"]["before"], "fn main() {}");
+        assert_eq!(v["diff"]["after"], "fn main() { println!(); }");
     }
 
     /// All four runtime statuses must serialize to their canonical lowercase

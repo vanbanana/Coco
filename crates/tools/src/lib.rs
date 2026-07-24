@@ -15,6 +15,7 @@ pub mod edit_match;
 pub mod file_rule_matching;
 pub mod file_state;
 pub mod filesystem;
+pub mod git;
 pub mod glob_tool;
 pub mod grep;
 pub mod permission;

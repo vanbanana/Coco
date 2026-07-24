@@ -105,6 +105,43 @@ pub enum ToolStatusEvent {
 
 /// Events emitted to consumers (Tauri frontend, CLI, tests) during a turn.
 ///
+/// Structured diff data for edit_file/write_file tool results.
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ToolDiffData {
+    pub path: String,
+    pub before: String,
+    pub after: String,
+}
+
+/// Build a structured diff from tool call arguments for edit_file/write_file.
+/// Returns `None` for other tools or unparseable args.
+fn build_tool_diff(tool_name: &str, args_json: &str) -> Option<ToolDiffData> {
+    let args: serde_json::Value = serde_json::from_str(args_json).ok()?;
+    match tool_name {
+        "edit_file" => {
+            let path = args.get("path")?.as_str()?.to_string();
+            let old = args.get("old_string").and_then(|v| v.as_str()).unwrap_or("");
+            let new = args.get("new_string").and_then(|v| v.as_str()).unwrap_or("");
+            Some(ToolDiffData {
+                path,
+                before: old.to_string(),
+                after: new.to_string(),
+            })
+        }
+        "write_file" => {
+            let path = args.get("path")?.as_str()?.to_string();
+            let content = args.get("content").and_then(|v| v.as_str()).unwrap_or("");
+            Some(ToolDiffData {
+                path,
+                before: String::new(),
+                after: content.to_string(),
+            })
+        }
+        _ => None,
+    }
+}
+
 /// All variants carry `thread_id` so multi-thread consumers can route by
 /// thread without inspecting another channel. `message_id` is the ULID of
 /// the assistant message currently being produced (or, for tool events,
@@ -143,6 +180,9 @@ pub enum EngineEvent {
         result: Option<String>,
         duration_ms: Option<u64>,
         error_message: Option<String>,
+        /// Structured diff for edit_file/write_file (path/before/after).
+        /// `None` for other tools or non-success status.
+        diff: Option<crate::engine::ToolDiffData>,
     },
     /// The session todo list changed (via the todo_write tool).
     TodosUpdated {
@@ -677,6 +717,7 @@ impl AgentEngine {
                                         result: None,
                                         duration_ms: None,
                                         error_message: None,
+                    diff: None,
                                     });
                                 }
                             }
@@ -853,6 +894,7 @@ impl AgentEngine {
                         result: None,
                         duration_ms: None,
                         error_message: None,
+                    diff: None,
                     });
                 } else {
                     let _ = event_tx.send(EngineEvent::ToolCallStart {
@@ -1376,6 +1418,7 @@ impl AgentEngine {
                 result: None,
                 duration_ms: None,
                 error_message: None,
+                    diff: None,
             });
             self.append_tool_result_msg(
                 state,
@@ -1428,6 +1471,7 @@ impl AgentEngine {
                 result: None,
                 duration_ms: Some(0),
                 error_message: None,
+                    diff: None,
             });
             // Scope the lock guards so they drop before the .await below —
             // parking_lot MutexGuard is !Send and must not live across .await.
@@ -1475,6 +1519,7 @@ impl AgentEngine {
                         result: None,
                         duration_ms: Some(0),
                         error_message: Some(msg.clone()),
+                    diff: None,
                     });
                     let (recovery, trace_entry) = {
                         let recovery = tool_failure_ledger.lock().record(
@@ -1512,6 +1557,7 @@ impl AgentEngine {
                     result: None,
                     duration_ms: Some(0),
                     error_message: Some(msg.clone()),
+                    diff: None,
                 });
                 let (recovery, trace_entry) = {
                     let recovery = tool_failure_ledger.lock().record(
@@ -1594,6 +1640,7 @@ impl AgentEngine {
                 result: None,
                 duration_ms: Some(0),
                 error_message: Some(msg.clone()),
+                    diff: None,
             });
             let (recovery, trace_entry) = {
                 let recovery = tool_failure_ledger.lock().record(
@@ -1709,6 +1756,7 @@ impl AgentEngine {
                 result: None,
                 duration_ms: Some(0),
                 error_message: Some(msg.clone()),
+                    diff: None,
             });
             // Scope lock guards before .await so they don't live across it.
             let (recovery, trace_entry) = {
@@ -1850,6 +1898,14 @@ impl AgentEngine {
         } else {
             ToolStatusEvent::Success
         };
+
+        // Build structured diff for edit_file/write_file on success.
+        let diff = if !result.is_error {
+            build_tool_diff(&api_call.function.name, &api_call.function.arguments)
+        } else {
+            None
+        };
+
         let _ = event_tx.send(EngineEvent::ToolCallUpdate {
             thread_id: state.id.clone(),
             message_id: message_id.to_string(),
@@ -1859,6 +1915,7 @@ impl AgentEngine {
             result: Some(result.content.clone()),
             duration_ms: Some(result.duration_ms),
             error_message: None,
+            diff,
         });
 
         // Surface todo list changes to the UI. The todo_write tool
@@ -2066,6 +2123,7 @@ impl AgentEngine {
                     result: None,
                     duration_ms: None,
                     error_message: None,
+                    diff: None,
                 });
                 Ok(Some(updated_input))
             }
@@ -2109,6 +2167,7 @@ impl AgentEngine {
                     result: None,
                     duration_ms: Some(0),
                     error_message: Some(message.clone()),
+                    diff: None,
                 });
                 let (recovery, trace_entry) = {
                     let recovery = tool_failure_ledger.lock().record(
@@ -2181,6 +2240,7 @@ impl AgentEngine {
                         result: None,
                         duration_ms: None,
                         error_message: None,
+                    diff: None,
                     });
                     return Ok(Some(final_in));
                 }
@@ -2204,6 +2264,7 @@ impl AgentEngine {
                         result: None,
                         duration_ms: Some(0),
                         error_message: Some(feedback.clone()),
+                    diff: None,
                     });
                     let (recovery, trace_entry) = {
                         let recovery = tool_failure_ledger.lock().record(
@@ -2281,6 +2342,7 @@ impl AgentEngine {
                             result: None,
                             duration_ms: None,
                             error_message: None,
+                    diff: None,
                         });
                         Ok(Some(final_in))
                     }
@@ -2296,6 +2358,7 @@ impl AgentEngine {
                             result: None,
                             duration_ms: Some(0),
                             error_message: Some(feedback.clone()),
+                    diff: None,
                         });
                         let (recovery, trace_entry) = {
                             let recovery = tool_failure_ledger.lock().record(

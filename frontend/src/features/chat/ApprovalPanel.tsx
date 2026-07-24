@@ -10,6 +10,7 @@ import { Icon } from "@/shared/icons/Icon";
 import { WarningIcon, CheckIcon, LockIcon, CloseIcon } from "@/shared/icons/set";
 import { toolAction } from "./toolMeta";
 import { summarizeToolInput } from "./toolSummary";
+import { DiffView } from "./DiffView";
 import { cn } from "@/shared/lib/cn";
 
 interface ApprovalPanelProps {
@@ -63,6 +64,22 @@ export function ApprovalPanel({ threadId }: ApprovalPanelProps) {
     req.toolName === "edit_file";
   const obj = summarizeToolInput(req.toolName, req.input);
 
+  // Build a diff preview for edit_file/write_file approvals.
+  const diffPreview = useMemo(() => {
+    if (req.toolName === "edit_file" && req.input) {
+      const path = String(req.input.path ?? "");
+      const before = String(req.input.old_string ?? "");
+      const after = String(req.input.new_string ?? "");
+      if (path) return { path, before, after };
+    }
+    if (req.toolName === "write_file" && req.input) {
+      const path = String(req.input.path ?? "");
+      const after = String(req.input.content ?? "");
+      if (path) return { path, before: "", after };
+    }
+    return null;
+  }, [req.toolName, req.input]);
+
   return (
     <div
       data-testid="approval-panel"
@@ -70,29 +87,40 @@ export function ApprovalPanel({ threadId }: ApprovalPanelProps) {
         "rounded-2xl border border-warning/30 bg-elevated mb-2",
         "shadow-[0_8px_24px_-4px_rgba(0,0,0,0.35)]",
         "animate-slide-up",
-        "flex items-center gap-3 px-4 py-3",
+        diffPreview ? "flex flex-col" : "flex items-center gap-3 px-4 py-3",
       )}
     >
-      <Icon icon={WarningIcon} size={16} weight="fill" className="text-warning shrink-0" />
-      <div className="flex-1 min-w-0">
-        <div className="text-sm text-text-primary">
-          {dangerous ? "需要你批准这个操作" : "等待批准"}
-          <span className="ml-2 text-text-secondary font-medium">
-            {toolAction(req.toolName)}
-          </span>
-          {obj && (
-            <span className="ml-1.5 text-xs text-text-tertiary font-mono truncate">
-              {obj}
+      <div className={cn(diffPreview && "flex items-center gap-3 px-4 py-3")}>
+        <Icon icon={WarningIcon} size={16} weight="fill" className="text-warning shrink-0" />
+        <div className="flex-1 min-w-0">
+          <div className="text-sm text-text-primary">
+            {dangerous ? "需要你批准这个操作" : "等待批准"}
+            <span className="ml-2 text-text-secondary font-medium">
+              {toolAction(req.toolName)}
             </span>
-          )}
+            {obj && (
+              <span className="ml-1.5 text-xs text-text-tertiary font-mono truncate">
+                {obj}
+              </span>
+            )}
+          </div>
+          <div className="text-xs text-text-tertiary mt-0.5">Esc 取消整个回合</div>
         </div>
-        <div className="text-xs text-text-tertiary mt-0.5">Esc 取消整个回合</div>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <ApprovalBtn icon={CloseIcon} label="拒绝" tone="ghost" onClick={() => decide("deny")} />
+          <ApprovalBtn icon={LockIcon} label="始终允许" tone="secondary" onClick={() => decide("always")} />
+          <ApprovalBtn icon={CheckIcon} label="允许" tone="primary" onClick={() => decide("allow")} />
+        </div>
       </div>
-      <div className="flex items-center gap-1.5 shrink-0">
-        <ApprovalBtn icon={CloseIcon} label="拒绝" tone="ghost" onClick={() => decide("deny")} />
-        <ApprovalBtn icon={LockIcon} label="始终允许" tone="secondary" onClick={() => decide("always")} />
-        <ApprovalBtn icon={CheckIcon} label="允许" tone="primary" onClick={() => decide("allow")} />
-      </div>
+      {diffPreview && (
+        <div className="max-h-64 scrollable border-t border-border-subtle">
+          <DiffView
+            path={diffPreview.path}
+            before={diffPreview.before}
+            after={diffPreview.after}
+          />
+        </div>
+      )}
     </div>
   );
 }

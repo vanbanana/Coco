@@ -57,6 +57,7 @@ function basename(p: string): string {
  */
 export function UserMessage({ message }: UserMessageProps) {
   const rewind = useChatStore((s) => s.rewind);
+  const sendMessage = useChatStore((s) => s.sendMessage);
 
   async function handleRewind() {
     if (message.seq == null) return;
@@ -65,6 +66,18 @@ export function UserMessage({ message }: UserMessageProps) {
     );
     if (!ok) return;
     await rewind(message.threadId, message.seq);
+  }
+
+  async function handleResend() {
+    if (message.seq == null) return;
+    const ok = window.confirm(
+      "重发此消息？将删除此消息及之后的所有对话，还原文件，然后重新发送原始内容。",
+    );
+    if (!ok) return;
+    // Rewind to this message (excludes it), then re-send the original content.
+    const originalText = stripAttachmentsBlock(stripReminderPrefix(message.content));
+    await rewind(message.threadId, message.seq);
+    await sendMessage(message.threadId, originalText, []);
   }
 
   const bodyText = stripAttachmentsBlock(stripReminderPrefix(message.content));
@@ -107,7 +120,7 @@ export function UserMessage({ message }: UserMessageProps) {
       <div className="opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1">
         <ActionBtn icon={CopyIcon} label="复制" />
         <ActionBtn icon={EditIcon} label="编辑" />
-        <ActionBtn icon={RefreshIcon} label="重发" />
+        <ActionBtn icon={RefreshIcon} label="重发" onClick={handleResend} />
         {message.seq != null && (
           <ActionBtn icon={SwapToRightIcon} label="回到这里" onClick={handleRewind} />
         )}

@@ -15,6 +15,7 @@ use deepseek_client::types::{FunctionSpec, ToolSpec};
 use serde_json::json;
 
 use crate::filesystem::{EditFileTool, ListDirectoryTool, ReadFileTool, WriteFileTool};
+use crate::git::GitStatusTool;
 use crate::glob_tool::GlobTool;
 use crate::grep::GrepTool;
 use crate::shell::RunCommandTool;
@@ -345,6 +346,27 @@ pub fn build_tool_specs() -> Vec<ToolSpec> {
                 }),
             },
         },
+        // ── git_status ─────────────────────────────────────────────────
+        ToolSpec {
+            tool_type: "function".to_string(),
+            function: FunctionSpec {
+                name: "git_status".to_string(),
+                description: "Get structured git repository status: current branch, \
+                              ahead/behind counts, and lists of staged/modified/untracked \
+                              files. Read-only, no side effects. Run this before git operations \
+                              to understand the working tree state."
+                    .to_string(),
+                parameters: json!({
+                    "type": "object",
+                    "properties": {
+                        "path": {
+                            "type": "string",
+                            "description": "Repository path (default: cwd)"
+                        }
+                    }
+                }),
+            },
+        },
         // ── todo_write ──────────────────────────────────────────────────
         ToolSpec {
             tool_type: "function".to_string(),
@@ -441,6 +463,7 @@ pub fn register_default_tools(registry: &ToolRegistry, web_state: Arc<WebToolsSt
     registry.register(Arc::new(WebFetchTool::new(web_state)));
     registry.register(Arc::new(GrepTool));
     registry.register(Arc::new(GlobTool));
+    registry.register(Arc::new(GitStatusTool));
     registry.register(Arc::new(TodoWriteTool));
     registry.register(Arc::new(SkillTool));
     registry.register(Arc::new(crate::task_tool::TaskTool));
@@ -459,8 +482,8 @@ mod tests {
         let specs = build_tool_specs();
         assert_eq!(
             specs.len(),
-            13,
-            "expected 13 tool specs, got {}",
+            14,
+            "expected 14 tool specs, got {}",
             specs.len()
         );
     }
@@ -486,7 +509,7 @@ mod tests {
             .into_iter()
             .map(|s| s.function.name)
             .collect();
-        assert_eq!(names.len(), 13, "duplicate tool name detected: {:?}", names);
+        assert_eq!(names.len(), 14, "duplicate tool name detected: {:?}", names);
     }
 
     /// Every advertised spec must correspond to a registered tool, and vice
@@ -518,7 +541,7 @@ mod tests {
         let registry = ToolRegistry::new();
         let web_state = Arc::new(WebToolsState::default());
         register_default_tools(&registry, web_state);
-        assert_eq!(registry.len(), 13);
+        assert_eq!(registry.len(), 14);
     }
 
     #[test]

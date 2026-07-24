@@ -5,15 +5,16 @@ import {
   SendIcon,
   StopIcon,
   CodeIcon,
+  FileIcon,
 } from "@/shared/icons/set";
 import { ComposerModelSelector } from "./ComposerModelSelector";
 import { ComposerModeSelector } from "./ComposerModeSelector";
 import { matchSlashCommand, applySlashCommand } from "./slashCommands";
 import { SlashCommandMenu } from "./SlashCommandMenu";
 import { AttachmentTile } from "./AttachmentTile";
-import { useActiveThreadContextUsage } from "@/stores/chatStore";
+import { useActiveThread, useActiveThreadContextUsage } from "@/stores/chatStore";
 import { agentClient } from "@/api";
-import type { Attachment } from "@/api";
+import type { Attachment, FsEntry } from "@/api";
 import { cn } from "@/shared/lib/cn";
 import { formatTokens } from "@/shared/lib/format";
 
@@ -60,6 +61,13 @@ export function ComposeBar({
   const [menuIndex, setMenuIndex] = useState(0);
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const ref = useRef<HTMLTextAreaElement>(null);
+
+  // @file mention state
+  const activeThread = useActiveThread();
+  const [fileQuery, setFileQuery] = useState<string | null>(null);
+  const [fileResults, setFileResults] = useState<FsEntry[]>([]);
+  const [fileIndex, setFileIndex] = useState(0);
+  const [fileLoading, setFileLoading] = useState(false);
   // 标记"最后一次文本变更来自附件插入"（addPaths/addImageBlob 调 insertAtCursor
   // 时置 true，用户手敲 onChange 置 false）。Ctrl+Z 据此判断：true 则撤回最后一
   // 个附件 + 其 〖〗 占位符（textarea 原生 undo 拿不到 setText 的改动），false
@@ -94,6 +102,40 @@ export function ComposeBar({
   }, [text]);
 
   const canSend = (text.trim().length > 0 || attachments.length > 0) && !streaming;
+
+  // @file mention: detect "@query" at end of text (not after newline/space boundary)
+  const fileMenuOpen = (fileQuery !== null && fileResults.length > 0) || (fileLoading && fileQuery !== null);
+
+  useEffect(() => {
+    if (fileQuery === null) return;
+    const cwd = activeThread?.cwd;
+    if (!cwd) {
+      setFileResults([]);
+      return;
+    }
+    setFileLoading(true);
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      void agentClient.fsListDirectory(cwd).then((entries) => {
+        if (cancelled) return;
+        const filtered = entries
+          .filter((e) => e.name.toLowerCase().includes(fileQuery.toLowerCase()))
+          .slice(0, 8);
+        setFileResults(filtered);
+        setFileIndex(0);
+        setFileLoading(false);
+      }).catch(() => {
+        if (!cancelled) {
+          setFileResults([]);
+          setFileLoading(false);
+        }
+      });
+    }, 200);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [fileQuery, activeThread?.cwd]);
 
   const addPaths = useCallback((paths: string[]) => {
     const next: Attachment[] = paths
@@ -214,6 +256,7 @@ export function ComposeBar({
     setText("");
     setMenuIndex(0);
     setAttachments([]);
+    setFileQuery(null);
   }
 
   function pickCommand(cmd: { name: string } | undefined) {
@@ -306,7 +349,55 @@ export function ComposeBar({
     return { kind: "blob", blob, name };
   }
 
+  async function pickFile(entry: FsEntry) {
+    if (!entry) return;
+    setFileQuery(null);
+    setFileResults([]);
+    // Replace the @query at end of text with inline file content
+    const newText = text.replace(/@([^\s@\n]*)$/, "");
+    setText(newText);
+    if (entry.isDir) {
+      // For directories, just insert the path reference
+      setText(newText + `@${entry.name} `);
+      ref.current?.focus();
+      return;
+    }
+    // For files, read content and inline as <file_content> block
+    try {
+      const file = await agentClient.fsReadFile(entry.path, 256 * 1024);
+      const block = `\n<file_content path="${entry.path}">\n${file.content}\n</file_content>\n`;
+      setText(newText + block);
+    } catch {
+      // Fallback: just insert path reference
+      setText(newText + `@${entry.name} `);
+    }
+    ref.current?.focus();
+  }
+
   function handleKey(e: React.KeyboardEvent<HTMLTextAreaElement>) {
+    // @file menu navigation
+    if (fileMenuOpen) {
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        setFileIndex((i) => (i + 1) % fileResults.length);
+        return;
+      }
+      if (e.key === "ArrowUp") {
+        e.preventDefault();
+        setFileIndex((i) => (i - 1 + fileResults.length) % fileResults.length);
+        return;
+      }
+      if (e.key === "Tab" || (e.key === "Enter" && !e.shiftKey)) {
+        e.preventDefault();
+        pickFile(fileResults[Math.min(fileIndex, fileResults.length - 1)]);
+        return;
+      }
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setFileQuery(null);
+        return;
+      }
+    }
     if (menuOpen) {
       if (e.key === "ArrowDown") {
         e.preventDefault();
@@ -358,6 +449,41 @@ export function ComposeBar({
         </div>
       )}
 
+      {fileMenuOpen && (
+        <div className="px-2 pt-2">
+          <div className="mb-2 rounded-xl border border-border-subtle bg-overlay shadow-lg overflow-hidden max-h-64 scrollable">
+            {fileLoading && fileResults.length === 0 ? (
+              <div className="px-3 py-2 text-sm text-text-tertiary">搜索文件中…</div>
+            ) : (
+              fileResults.map((f, i) => (
+                <button
+                  key={f.path}
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    pickFile(f);
+                  }}
+                  onMouseEnter={() => setFileIndex(i)}
+                  className={cn(
+                    "w-full flex items-center gap-2 px-3 py-2 text-left transition-colors",
+                    i === fileIndex ? "bg-hover" : "hover:bg-hover",
+                  )}
+                >
+                  <Icon
+                    icon={FileIcon}
+                    size={14}
+                    className={f.isDir ? "text-brand" : "text-text-tertiary"}
+                  />
+                  <span className="text-sm text-text-primary truncate">{f.name}</span>
+                  {f.isDir && (
+                    <span className="text-xs text-text-tertiary">目录</span>
+                  )}
+                </button>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+
       {/* 输入区 - 上 12 / 下 8 padding,横向 16. 附件 tile 与文字同属一个带 focus
           边框的容器：文字在上，tile 在下方横向排列自动换行。 */}
       <div className="px-4 pt-3 pb-2">
@@ -367,7 +493,15 @@ export function ComposeBar({
           onChange={(e) => {
             // 用户手敲文本：清掉"最后一次是附件插入"标记，之后 Ctrl+Z 走原生 undo。
             lastEditWasAttachment.current = false;
-            setText(e.target.value);
+            const val = e.target.value;
+            setText(val);
+            // @file mention detection: check if text ends with @<query>
+            const atMatch = val.match(/@([^\s@\n]*)$/);
+            if (atMatch && !val.startsWith("/")) {
+              setFileQuery(atMatch[1]);
+            } else {
+              setFileQuery(null);
+            }
           }}
           onKeyDown={handleKey}
           onPaste={handlePaste}
