@@ -296,24 +296,36 @@ fn estimate_message_tokens(msg: &deepseek_client::types::ChatMessage) -> usize {
 
 /// Build the summary instruction appended to the head messages.
 ///
-/// Structured after Claude Code's `BASE_COMPACT_PROMPT` (sectioned recap that
-/// preserves objective, decisions, files, errors, and pending work) but
-/// adapted to our fold contract: the output is a single self-contained prose
-/// message (no `<analysis>`/`<summary>` XML round-trip, no tool calls), since
-/// the summary replaces the folded head in-place in the conversation log.
+/// 9-section structured summary (ported from Grok Build's
+/// `full_replace_summary_prompt.txt` + Codex's compact prompt).
+/// The structured format preserves user intent verbatim, exact resume
+/// points, and carry-forward of prior summaries to prevent drift across
+/// successive compactions.
 pub fn build_fold_summary_instruction() -> String {
-    "Summarize the conversation above into one self-contained recap that lets you continue \
-     the work without the original messages. Be thorough on technical detail; skip \
-     turn-by-turn play-by-play.\n\n\
-     Cover, in order:\n\
-     1. Original objective & constraints — the user's explicit goal, preserved VERBATIM. \
-     Never paraphrase away negative constraints ('do NOT do X', 'never', 'avoid'); copy them as written.\n\
-     2. Key decisions & technical context — approaches chosen, libraries, architecture, and why.\n\
-     3. Files & code — files inspected, created, or modified, with the essential snippets/signatures needed to resume.\n\
-     4. Errors & fixes — failures hit and how they were resolved; include any explicit user corrections.\n\
-     5. Tool results still relevant — outputs that affect remaining work.\n\
-     6. Pending work & next step — open todos and the immediate next action, in line with the user's latest request.\n\n\
-     Output plain prose only — no tool calls, no markdown headings, no SEARCH/REPLACE blocks."
+    "Summarize the conversation above into a structured recap. \
+     If earlier turns include a prior compaction summary (marked [compaction-summary]), \
+     treat it as authoritative for the early history and carry its still-relevant \
+     information forward so nothing important is lost across successive compactions.\n\n\
+     Prefer tight prose and short references over long verbatim dumps. \
+     A focused summary that fits is far more useful than an exhaustive one that gets cut off.\n\n\
+     Cover these sections, in order:\n\n\
+     1. Primary Request and Intent - the user's explicit goal and any constraints. \
+     Preserve negative constraints ('do NOT do X', 'never', 'avoid') VERBATIM.\n\
+     2. Key Technical Concepts - approaches chosen, libraries, architecture, and why.\n\
+     3. Files and Code Sections - files inspected, created, or modified. \
+     Include full snippets of code you wrote or changed (with the most recent edits in full), \
+     not just descriptions.\n\
+     4. Errors and Fixes - failures hit, the root cause, and exactly how they were fixed. \
+     Note any fix that came from user feedback verbatim.\n\
+     5. Problem Solving - debugging techniques, tools used, problems solved.\n\
+     6. All User Messages - List ALL messages from the user that are not tool results, in order. \
+     IMPORTANT: Do NOT include this summarization instruction itself.\n\
+     7. Pending Tasks - open todos and remaining work. Do not invent tasks the user never requested.\n\
+     8. Current Work - Precisely what you were doing immediately before this summary request. \
+     Be specific enough that work can resume mid-stream.\n\
+     9. Optional Next Step - include a direct verbatim quote from the most recent messages \
+     showing exactly what you were doing and where you left off, so the task is interpreted without drift.\n\n\
+     Output plain prose only - no tool calls, no markdown headings, no SEARCH/REPLACE blocks."
         .to_string()
 }
 

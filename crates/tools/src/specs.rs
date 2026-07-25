@@ -16,6 +16,7 @@ use serde_json::json;
 
 use crate::filesystem::{EditFileTool, ListDirectoryTool, ReadFileTool, WriteFileTool};
 use crate::git::GitStatusTool;
+use crate::get_context_remaining::GetContextRemainingTool;
 use crate::glob_tool::GlobTool;
 use crate::grep::GrepTool;
 use crate::shell::RunCommandTool;
@@ -367,6 +368,19 @@ pub fn build_tool_specs() -> Vec<ToolSpec> {
                 }),
             },
         },
+        // ── get_context_remaining ──────────────────────────────────────
+        ToolSpec {
+            tool_type: "function".to_string(),
+            function: FunctionSpec {
+                name: "get_context_remaining".to_string(),
+                description: "Check how much context window budget remains. Returns tokens used, tokens remaining, and usage percentage. Use this to decide whether to compact context or wrap up the current task. Read-only, no side effects."
+                    .to_string(),
+                parameters: json!({
+                    "type": "object",
+                    "properties": {}
+                }),
+            },
+        },
         // ── todo_write ──────────────────────────────────────────────────
         ToolSpec {
             tool_type: "function".to_string(),
@@ -464,6 +478,7 @@ pub fn register_default_tools(registry: &ToolRegistry, web_state: Arc<WebToolsSt
     registry.register(Arc::new(GrepTool));
     registry.register(Arc::new(GlobTool));
     registry.register(Arc::new(GitStatusTool));
+    registry.register(Arc::new(GetContextRemainingTool));
     registry.register(Arc::new(TodoWriteTool));
     registry.register(Arc::new(SkillTool));
     registry.register(Arc::new(crate::task_tool::TaskTool));
@@ -482,8 +497,8 @@ mod tests {
         let specs = build_tool_specs();
         assert_eq!(
             specs.len(),
-            14,
-            "expected 14 tool specs, got {}",
+            15,
+            "expected 15 tool specs, got {}",
             specs.len()
         );
     }
@@ -509,7 +524,7 @@ mod tests {
             .into_iter()
             .map(|s| s.function.name)
             .collect();
-        assert_eq!(names.len(), 14, "duplicate tool name detected: {:?}", names);
+        assert_eq!(names.len(), 15, "duplicate tool name detected: {:?}", names);
     }
 
     /// Every advertised spec must correspond to a registered tool, and vice
@@ -541,7 +556,7 @@ mod tests {
         let registry = ToolRegistry::new();
         let web_state = Arc::new(WebToolsState::default());
         register_default_tools(&registry, web_state);
-        assert_eq!(registry.len(), 14);
+        assert_eq!(registry.len(), 15);
     }
 
     #[test]

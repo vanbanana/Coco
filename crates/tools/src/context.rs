@@ -10,6 +10,13 @@ use std::sync::Arc;
 use parking_lot::Mutex;
 use tokio_util::sync::CancellationToken;
 
+/// Snapshot of context window usage (for `get_context_remaining` tool).
+#[derive(Debug, Clone, Default)]
+pub struct ContextUsage {
+    pub used_tokens: u64,
+    pub max_tokens: u64,
+}
+
 use crate::ask_user_question::QuestionGate;
 use crate::file_state::FileStateCache;
 
@@ -81,6 +88,9 @@ pub struct ToolContext {
     /// Write/Edit tools call `record_*` on this; the engine logs a diff
     /// summary at turn end. `None` = tracking disabled (tests/standalone).
     pub turn_diff: Option<Arc<dyn TurnDiffRecorder>>,
+    /// Current context window usage snapshot (for `get_context_remaining`).
+    /// `None` outside the engine.
+    pub context_usage: Option<ContextUsage>,
 }
 
 impl ToolContext {
@@ -100,6 +110,7 @@ impl ToolContext {
             question_gate: None,
             current_tool_use_id: None,
             turn_diff: None,
+            context_usage: None,
         }
     }
 }

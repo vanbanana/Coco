@@ -590,6 +590,8 @@ impl AgentEngine {
         let tool_failure_ledger = Arc::new(Mutex::new(ToolFailureLedger::default()));
         let tool_dispatch_trace = Arc::new(Mutex::new(ToolDispatchTrace::default()));
         let mut stop_hook_blocked_once = false;
+        let mut todo_gate_blocked_once = false;
+        let mut verify_gate_blocked_once = false;
 
         for iter in 0..MAX_TURN_ITERATIONS {
             if abort.is_cancelled() {
@@ -854,6 +856,82 @@ impl AgentEngine {
                         );
                     }
                 }
+
+                // ── Intelligence gates (ported from Grok Build / Codex) ──
+                // These run AFTER the stop hook and BEFORE finalize. Each gate
+                // fires at most once per turn (guarded by _blocked_once) to
+                // prevent infinite reminder loops.
+
+                // Gate 1: Todo Gate — model stopped but has uncompleted todos.
+                if !todo_gate_blocked_once {
+                    let pending_todos: Vec<String> = {
+                        let todos = state.todos.lock();
+                        todos
+                            .iter()
+                            .filter(|t| {
+                                t.status == deepseek_tools::todo::TodoStatus::Pending
+                                    || t.status == deepseek_tools::todo::TodoStatus::InProgress
+                            })
+                            .map(|t| {
+                                format!(
+                                    "[{:?}] {}",
+                                    t.status,
+                                    if t.active_form.trim().is_empty() {
+                                        &t.content
+                                    } else {
+                                        &t.active_form
+                                    }
+                                )
+                            })
+                            .collect()
+                    };
+                    if !pending_todos.is_empty() {
+                        todo_gate_blocked_once = true;
+                        let todo_list = pending_todos.join("\n");
+                        let reminder = ChatMessage::system(format!(
+                            "<system-reminder>\n\
+                             你有以下未完成的 todo 项但本轮没有调用任何工具就停止了:\n\
+                             {todo_list}\n\n\
+                             如果这些 todo 仍然需要完成,请继续执行下一步并用工具推进。\
+                             如果遇到真正的阻塞(缺少凭据/权限被拒/网络不可达),请明确说明原因并标记 todo 为取消。\
+                             不要静默放弃未完成的任务。\n\
+                             </system-reminder>"
+                        ));
+                        self.persist_message(&state, &reminder).await?;
+                        state.log.write().append(reminder);
+                        continue;
+                    }
+                }
+
+                // Gate 2: Verify-before-stop — model edited files but didn't
+                // run tests/commands to verify (ported from Codex completion audit).
+                if !verify_gate_blocked_once {
+                    let has_edits = tool_dispatch_trace
+                        .lock()
+                        .entries
+                        .iter()
+                        .any(|e| e.tool_name == "edit_file" || e.tool_name == "write_file");
+                    let ran_command = tool_dispatch_trace
+                        .lock()
+                        .entries
+                        .iter()
+                        .any(|e| e.tool_name == "run_command");
+                    if has_edits && !ran_command {
+                        verify_gate_blocked_once = true;
+                        let reminder = ChatMessage::system(
+                            "<system-reminder>\n\
+                             你在本轮修改了文件但没有运行任何命令来验证修改是否正确。\n\
+                             请运行测试、编译或脚本来验证你的修改确实有效。\
+                             如果无法验证(没有测试/需要手动检查),请明确说明你无法验证以及原因。\n\
+                             </system-reminder>"
+                                .to_string(),
+                        );
+                        self.persist_message(&state, &reminder).await?;
+                        state.log.write().append(reminder);
+                        continue;
+                    }
+                }
+
                 self.log_tool_dispatch_summary(&state, &tool_dispatch_trace, &message_id);
                 log_turn_diff_summary(&state);
                 self.finalize_turn_complete(&state, &model, &message_id, &final_usage, &event_tx);
@@ -1801,6 +1879,18 @@ impl AgentEngine {
             turn_diff: Some(Arc::new(EngineTurnDiffRecorder {
                 diff: Arc::clone(&state.turn_diff),
             })),
+            context_usage: {
+                let model = state.model.read().clone();
+                let provider = *state.provider.read();
+                let ctx_max = pricing::context_window(provider, &model) as u64;
+                let messages = self.build_messages(state);
+                let est = compaction::estimate_turn_start(&messages, &model, provider);
+                let used = est.estimate_tokens.min(ctx_max as usize) as u64;
+                Some(deepseek_tools::context::ContextUsage {
+                    used_tokens: used,
+                    max_tokens: ctx_max,
+                })
+            },
         };
         let mut result = self.tools.execute(&inner, &ctx).await;
 
