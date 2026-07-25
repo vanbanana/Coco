@@ -592,6 +592,11 @@ impl AgentEngine {
         let mut stop_hook_blocked_once = false;
         let mut todo_gate_blocked_once = false;
         let mut verify_gate_blocked_once = false;
+        // Total gate-triggered continuations this turn (stop_hook + todo_gate
+        // + verify_gate). Capped at MAX_GATE_CONTINUATIONS to prevent runaway
+        // reminder loops (ported from Grok's MAX_STOP_HOOK_CONTINUATIONS_PER_TURN).
+        const MAX_GATE_CONTINUATIONS: u32 = 8;
+        let mut gate_continuations: u32 = 0;
 
         for iter in 0..MAX_TURN_ITERATIONS {
             if abort.is_cancelled() {
@@ -821,13 +826,22 @@ impl AgentEngine {
                         )
                         .await;
                     if let Some(reason) = stop_hook.blocking_error {
-                        stop_hook_blocked_once = true;
-                        let reminder = ChatMessage::system(format!(
-                            "<system-reminder>\nStop hook blocked turn completion: {reason}\n继续处理，直到 Stop hook 允许结束。\n</system-reminder>"
-                        ));
-                        self.persist_message(&state, &reminder).await?;
-                        state.log.write().append(reminder);
-                        continue;
+                        if gate_continuations >= MAX_GATE_CONTINUATIONS {
+                            tracing::warn!(
+                                thread_id = %state.id,
+                                gate_continuations,
+                                "stop hook wants to block but gate continuation cap reached; allowing stop"
+                            );
+                        } else {
+                            stop_hook_blocked_once = true;
+                            gate_continuations += 1;
+                            let reminder = ChatMessage::system(format!(
+                                "<system-reminder>\nStop hook blocked turn completion: {reason}\n继续处理，直到 Stop hook 允许结束。\n</system-reminder>"
+                            ));
+                            self.persist_message(&state, &reminder).await?;
+                            state.log.write().append(reminder);
+                            continue;
+                        }
                     }
                 } else {
                     let stop_failure = turn_hook_runner
@@ -885,8 +899,9 @@ impl AgentEngine {
                             })
                             .collect()
                     };
-                    if !pending_todos.is_empty() {
+                    if !pending_todos.is_empty() && gate_continuations < MAX_GATE_CONTINUATIONS {
                         todo_gate_blocked_once = true;
+                        gate_continuations += 1;
                         let todo_list = pending_todos.join("\n");
                         let reminder = ChatMessage::system(format!(
                             "<system-reminder>\n\
@@ -911,13 +926,22 @@ impl AgentEngine {
                         .entries
                         .iter()
                         .any(|e| e.tool_name == "edit_file" || e.tool_name == "write_file");
-                    let ran_command = tool_dispatch_trace
+                    // Verification = ran a command (test/build) OR re-read the
+                    // edited file to confirm the change landed. This avoids
+                    // false-triggering when the model verified via read_file.
+                    let has_verification = tool_dispatch_trace
                         .lock()
                         .entries
                         .iter()
-                        .any(|e| e.tool_name == "run_command");
-                    if has_edits && !ran_command {
+                        .any(|e| {
+                            e.tool_name == "run_command"
+                                || e.tool_name == "read_file"
+                                || e.tool_name == "grep"
+                                || e.tool_name == "git_status"
+                        });
+                    if has_edits && !has_verification && gate_continuations < MAX_GATE_CONTINUATIONS {
                         verify_gate_blocked_once = true;
+                        gate_continuations += 1;
                         let reminder = ChatMessage::system(
                             "<system-reminder>\n\
                              你在本轮修改了文件但没有运行任何命令来验证修改是否正确。\n\
@@ -1879,7 +1903,9 @@ impl AgentEngine {
             turn_diff: Some(Arc::new(EngineTurnDiffRecorder {
                 diff: Arc::clone(&state.turn_diff),
             })),
-            context_usage: {
+            // Only compute context_usage for get_context_remaining (avoids
+            // O(n) build_messages + filesystem scan on every tool dispatch).
+            context_usage: if api_call.function.name == "get_context_remaining" {
                 let model = state.model.read().clone();
                 let provider = *state.provider.read();
                 let ctx_max = pricing::context_window(provider, &model) as u64;
@@ -1890,6 +1916,8 @@ impl AgentEngine {
                     used_tokens: used,
                     max_tokens: ctx_max,
                 })
+            } else {
+                None
             },
         };
         let mut result = self.tools.execute(&inner, &ctx).await;
