@@ -61,6 +61,9 @@ export function WelcomePage() {
   const [phase, setPhase] = useState<"idle" | "sending">("idle");
   const sendingRef = useRef(false);
 
+  // 用户可见错误（首条消息发送失败时展示）
+  const [error, setError] = useState<string | null>(null);
+
   async function handleFirstSend(text: string, attachments: Attachment[]) {
     if (sendingRef.current) return;
     sendingRef.current = true;
@@ -95,6 +98,9 @@ export function WelcomePage() {
     } catch (err) {
       setPhase("idle");
       sendingRef.current = false;
+      const msg =
+        err instanceof Error ? err.message : typeof err === "string" ? err : "无法开始对话";
+      setError(`开始新对话失败：${msg}`);
       if (import.meta.env.DEV) {
         // eslint-disable-next-line no-console
         console.warn("[WelcomePage] start new thread failed:", err);
@@ -145,11 +151,32 @@ export function WelcomePage() {
             </h1>
           </div>
 
+          {/* 错误提示 - 首条消息发送失败时展示，用户重新输入即清除 */}
+          {error && (
+            <div
+              role="alert"
+              className="mb-2 flex items-start gap-2 rounded-md border border-warning/30 bg-warning-soft px-3 py-2 text-xs text-warning"
+            >
+              <span className="flex-1">{error}</span>
+              <button
+                type="button"
+                onClick={() => setError(null)}
+                className="shrink-0 text-warning/70 hover:text-warning transition-colors"
+                aria-label="关闭错误提示"
+              >
+                ✕
+              </button>
+            </div>
+          )}
+
           {/* ComposeBar — 始终可见 */}
           <ComposeBar
             autoFocus
             placeholder="给 Agent 发条消息开始..."
             onSend={(text, attachments) => void handleFirstSend(text, attachments)}
+            onChange={() => {
+              if (error) setError(null);
+            }}
           />
 
           {/* 快捷动作 */}

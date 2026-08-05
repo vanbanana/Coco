@@ -191,7 +191,7 @@ fn alignment_turn_diff_tracker_has_changes_when_files_touched() {
 
 #[test]
 fn alignment_shell_result_carries_exit_code_and_stage() {
-    use deepseek_tools::types::{ShellFailureStage, ToolResult};
+    use deepseek_tools::types::ToolResult;
     let r = ToolResult {
         tool_use_id: "call_1".into(),
         tool_name: "run_command".into(),

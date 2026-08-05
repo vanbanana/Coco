@@ -26,6 +26,8 @@ export interface ComposeBarProps {
   threadId?: string;
   onSend?: (text: string, attachments: Attachment[]) => void;
   onStop?: () => void;
+  /** 文本变化回调（用户开始输入时触发，WelcomePage 用于清除错误状态）。 */
+  onChange?: () => void;
 }
 
 /**
@@ -56,6 +58,7 @@ export function ComposeBar({
   threadId,
   onSend,
   onStop,
+  onChange,
 }: ComposeBarProps) {
   const [text, setText] = useState("");
   const [menuIndex, setMenuIndex] = useState(0);
@@ -495,6 +498,7 @@ export function ComposeBar({
             lastEditWasAttachment.current = false;
             const val = e.target.value;
             setText(val);
+            onChange?.();
             // @file mention detection: check if text ends with @<query>
             const atMatch = val.match(/@([^\s@\n]*)$/);
             if (atMatch && !val.startsWith("/")) {

@@ -18,11 +18,11 @@
 
 ```powershell
 # 终端 A — Vite dev（hybrid：Tauri 内走真后端，浏览器里 fallback mock）
-cd deepseek-agent\frontend
+cd coco\frontend
 $env:VITE_API_MODE='hybrid'; npm run dev          # → http://localhost:5180
 
 # 终端 B — 真实 Tauri 窗口（CDP 端口 + 真实凭据）
-cd deepseek-agent\crates\app
+cd coco\crates\app
 $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS='--remote-debugging-port=9333'
 $env:WEBVIEW2_USER_DATA_FOLDER="$env:TEMP\dsagent-e2e"
 $env:DEEPSEEK_API_KEY=[Environment]::GetEnvironmentVariable('DEEPSEEK_API_KEY','User')
@@ -37,7 +37,7 @@ cargo tauri dev
 ## 跑
 
 ```powershell
-cd deepseek-agent\frontend
+cd coco\frontend
 node e2e/run-e2e.mjs            # 跑全部 specs/*.mjs
 node e2e/run-e2e.mjs p2 p4     # 只跑名字含 p2 / p4 的 spec
 ```

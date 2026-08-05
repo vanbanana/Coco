@@ -6,7 +6,7 @@
 //! `frontend/src/api/contracts.ts`:
 //! - `stream:tool_call_start` → `{ threadId, messageId, toolCall: ToolCall }`
 //! - `stream:tool_call_update` → flat fields (toolUseId/status/...) plus
-//!   `diff: ToolDiff | null` reserved for P5 (Roadmap GAP-DIFF-001)
+//!   `diff: ToolDiff | null` populated for edit_file/write_file success
 //! - `stream:turn_complete` → `{ threadId, messageId, usage: MessageUsage }`
 //!
 //! All field names use camelCase via `#[serde(rename_all = "camelCase")]`.
@@ -64,8 +64,8 @@ pub(crate) struct ToolCallUpdatePayload {
     /// 纯状态更新为 `None`，前端保留已有 input。
     pub input: Option<serde_json::Value>,
     pub result: Option<String>,
-    /// P4 forever `None`; P5 file-edit diff support fills this in
-    /// (Roadmap GAP-DIFF-001).
+    /// Structured diff for edit_file/write_file (populated on success).
+    /// `None` for other tools or non-success status.
     pub diff: Option<ToolDiffDto>,
     pub duration_ms: Option<u64>,
     pub error_message: Option<String>,
@@ -700,6 +700,7 @@ mod tests {
             result: Some("ok".into()),
             duration_ms: Some(1),
             error_message: None,
+            diff: None,
         }));
     }
 
