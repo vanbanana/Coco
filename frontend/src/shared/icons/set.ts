@@ -31,6 +31,7 @@ export {
   X as CloseIcon,
   Check as CheckIcon,
   CheckCircle as CheckCircleIcon,
+  Target as TargetIcon,
   Warning as WarningIcon,
   WarningCircle as WarningCircleIcon,
   Info as InfoIcon,

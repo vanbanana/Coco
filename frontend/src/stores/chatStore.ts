@@ -92,6 +92,8 @@ interface ChatState {
    * 仿 pendingApprovals.
    */
   pendingQuestions: QuestionRequestEvent[];
+  /** Per-thread active goal (set via /goal command). */
+  goalByThread: Record<string, { objective: string; status: string; turnsElapsed: number } | null>;
   /**
    * Per-thread 任务列表 (todo_write 产物).整列表全量替换,内存缓存不落库.
    */
@@ -162,6 +164,9 @@ interface ChatState {
 
   /** 清除某 thread 的错误（用户关闭错误条 / 重试后）。 */
   clearError: (threadId: string) => void;
+
+  /** 清除某 thread 的 goal（用户点胶囊取消 / goal 完成）。 */
+  clearGoal: (threadId: string) => void;
 
   // ── event reducers (useTauriEvents 触发) ────────────────────────────
   applyContentDelta: (e: ContentDeltaEvent) => void;
@@ -532,6 +537,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
   pendingTurnByThread: {},
   pendingApprovals: [],
   pendingQuestions: [],
+  goalByThread: {},
   todosByThread: {},
   contextUsageByThread: {},
   turnStartByThread: {},
@@ -695,6 +701,9 @@ export const useChatStore = create<ChatState>((set, get) => ({
         const objective = goalMatch[1].trim();
         if (objective) {
           void agentClient.setThreadGoal(threadId, objective).catch(() => {});
+          set((s) => ({
+            goalByThread: { ...s.goalByThread, [threadId]: { objective, status: "active", turnsElapsed: 0 } },
+          }));
         }
       }
       const brainstormTopic = parseBrainstorm(trimmed);
@@ -829,6 +838,15 @@ export const useChatStore = create<ChatState>((set, get) => ({
       delete errors[threadId];
       return { errors };
     }),
+
+  clearGoal: (threadId) => {
+    void agentClient.clearThreadGoal(threadId).catch(() => {});
+    set((s) => {
+      const goalByThread = { ...s.goalByThread };
+      delete goalByThread[threadId];
+      return { goalByThread };
+    });
+  },
 
   // ── reducers ──────────────────────────────────────────────────────────
   applyContentDelta: (e) =>

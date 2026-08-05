@@ -15,6 +15,7 @@ import { ComposeBar } from "./ComposeBar";
 import { BrainstormDiscussion } from "./BrainstormDiscussion";
 import { QuestionPanel } from "./QuestionPanel";
 import { ApprovalPanel } from "./ApprovalPanel";
+import { GoalBadge } from "./GoalBadge";
 import { displayThreadTitle } from "@/shared/lib/threadTitle";
 
 /** 取首条用户消息正文（剥掉斜杠命令注入的 system-reminder）作标题 fallback。 */
@@ -75,7 +76,8 @@ export function ChatPage({ threadId }: ChatPageProps) {
         <span className="text-sm text-text-secondary truncate flex-1">
           {thread ? displayThreadTitle(thread.title, firstUserPreview(thread)) : ""}
         </span>
-        <div className="flex items-center gap-1 shrink-0 no-drag">
+        {threadId && <GoalBadge threadId={threadId} />}
+        <div className="flex items-center gap-1 shrink-0 no-drag ml-2">
           <button
             onClick={toggleRightPanel}
             title="切换右侧面板 (Ctrl+Alt+B)"
