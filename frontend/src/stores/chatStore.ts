@@ -686,6 +686,17 @@ export const useChatStore = create<ChatState>((set, get) => ({
         });
     }
     try {
+      // /goal detection: the slash command injects a system-reminder wrapper.
+      // Extract the objective and call setThreadGoal before sendMessage.
+      const goalMatch = trimmed.match(
+        /<system-reminder>[\s\S]*?GOAL[\s\S]*?<\/system-reminder>\s*\n([\s\S]*)/,
+      );
+      if (goalMatch) {
+        const objective = goalMatch[1].trim();
+        if (objective) {
+          void agentClient.setThreadGoal(threadId, objective).catch(() => {});
+        }
+      }
       const brainstormTopic = parseBrainstorm(trimmed);
       if (brainstormTopic !== null) {
         if (!brainstormTopic) {

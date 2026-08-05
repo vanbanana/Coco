@@ -52,10 +52,24 @@ export const BRAINSTORM_COMMAND: SlashCommand = {
   transform: (args: string) => `/brainstorm ${args}`.trimEnd(),
 };
 
+const GOAL_REMINDER =
+  "<system-reminder>\n" +
+  "The user has set this as a GOAL. The goal persists across turns - do not stop " +
+  "until the objective is verifiably complete. Before claiming completion, audit " +
+  "each requirement against current evidence. Do not shrink the objective.\n" +
+  "</system-reminder>";
+
+export const GOAL_COMMAND: SlashCommand = {
+  name: "goal",
+  description: "设定持续目标：Agent 会跨轮持续工作直到目标可验证地完成",
+  transform: (args: string) => `${GOAL_REMINDER}\n\n${args}`.trimEnd(),
+};
+
 export const SLASH_COMMANDS: SlashCommand[] = [
   PLAN_COMMAND,
   CLARIFY_COMMAND,
   BRAINSTORM_COMMAND,
+  GOAL_COMMAND,
 ];
 
 /** 解析输入开头的命令 token（`/name`），返回匹配的命令列表（前缀匹配）。 */

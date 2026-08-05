@@ -226,6 +226,19 @@ export class HybridClient implements AgentClient {
       this.mock.exportThread(id),
     );
 
+  setThreadGoal = (threadId: string, objective: string): Promise<unknown> =>
+    this.invokeCmd("setThreadGoal", () => this.tauri.setThreadGoal(threadId, objective), () =>
+      this.mock.setThreadGoal(threadId, objective),
+    );
+  getThreadGoal = (threadId: string): Promise<unknown> =>
+    this.invokeCmd("getThreadGoal", () => this.tauri.getThreadGoal(threadId), () =>
+      this.mock.getThreadGoal(threadId),
+    );
+  clearThreadGoal = (threadId: string): Promise<void> =>
+    this.invokeCmd("clearThreadGoal", () => this.tauri.clearThreadGoal(threadId), () =>
+      this.mock.clearThreadGoal(threadId),
+    );
+
   listProjects = (): Promise<ProjectSummary[]> =>
     this.invokeCmd("listProjects", () => this.tauri.listProjects(), () =>
       this.mock.listProjects(),

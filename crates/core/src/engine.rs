@@ -956,6 +956,53 @@ impl AgentEngine {
                     }
                 }
 
+                // ── Goal continuation (ported from Codex continuation.md) ──
+                // If the thread has an active goal, inject a continuation
+                // prompt so the model keeps working toward the objective.
+                // The model must self-audit completion before stopping.
+                {
+                    // Clone goal data out of the guard so no lock is held
+                    // across the .await in persist_message.
+                    let goal_data = {
+                        let guard = state.goal.read();
+                        guard.as_ref().map(|g| (g.status, g.objective.clone(), g.turns_elapsed))
+                    };
+                    if let Some((status, objective, turns_elapsed)) = goal_data {
+                        if status == crate::thread::ThreadGoalStatus::Active
+                            && gate_continuations < MAX_GATE_CONTINUATIONS
+                        {
+                            gate_continuations += 1;
+                            // Increment turn counter (separate write guard, no await between).
+                            {
+                                let mut g = state.goal.write();
+                                if let Some(g) = g.as_mut() {
+                                    g.turns_elapsed += 1;
+                                }
+                            }
+                            let continuation = format!(
+                                "<system-reminder>\n\
+                                 Active goal - continue working toward the objective below.\n\n\
+                                 <objective>\n{objective}\n</objective>\n\n\
+                                 This goal persists across turns (turn {next_turn}). Ending this turn does NOT \
+                                 mean the objective is done. Keep the full objective intact.\n\n\
+                                 Completion audit: Before declaring the goal complete, verify each requirement \
+                                 against current evidence (test output, file content, build success). Treat \
+                                 uncertain evidence as NOT achieved. Do not redefine success around a smaller \
+                                 or easier task. Do not claim completion merely because no obvious remaining \
+                                 work is visible.\n\n\
+                                 If you are genuinely blocked (same blocker for 3+ consecutive turns), state \
+                                 the blocker clearly and what user input is needed. Otherwise, keep working.\n\
+                                 </system-reminder>",
+                                next_turn = turns_elapsed + 1
+                            );
+                            let reminder = ChatMessage::system(continuation);
+                            self.persist_message(&state, &reminder).await?;
+                            state.log.write().append(reminder);
+                            continue;
+                        }
+                    }
+                }
+
                 self.log_tool_dispatch_summary(&state, &tool_dispatch_trace, &message_id);
                 log_turn_diff_summary(&state);
                 self.finalize_turn_complete(&state, &model, &message_id, &final_usage, &event_tx);

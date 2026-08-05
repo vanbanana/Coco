@@ -183,6 +183,18 @@ export class MockAgentClient implements AgentClient {
     return "# 已导出 (mock)\n\n这是 mock 导出的占位 markdown。";
   }
 
+  async setThreadGoal(_threadId: string, _objective: string): Promise<unknown> {
+    await delay();
+    return { objective: _objective, status: "active", turnsElapsed: 0 };
+  }
+  async getThreadGoal(_threadId: string): Promise<unknown> {
+    await delay();
+    return null;
+  }
+  async clearThreadGoal(_threadId: string): Promise<void> {
+    await delay();
+  }
+
   async listProjects(): Promise<ProjectSummary[]> {
     await delay();
     return clone(MOCK_PROJECTS);

@@ -428,6 +428,10 @@ fn main() {
             commands::pty_write,
             commands::pty_resize,
             commands::pty_kill,
+            // Thread goals
+            commands::set_thread_goal,
+            commands::get_thread_goal,
+            commands::clear_thread_goal,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

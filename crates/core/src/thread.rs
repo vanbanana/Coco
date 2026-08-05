@@ -54,6 +54,42 @@ impl TurnDiffTracker {
 /// Thread identifier (ULID string).
 pub type ThreadId = String;
 
+/// A user-set goal that persists across turns, driving the agent to keep
+/// working until the goal is verifiably complete. Ported from Codex's
+/// ThreadGoal concept: the user sets a goal via /goal, and the engine
+/// injects a continuation prompt after each turn until the goal is done.
+#[derive(Debug, Clone)]
+pub struct ThreadGoal {
+    /// The user's original objective text (verbatim).
+    pub objective: String,
+    /// Goal status: active / complete / blocked.
+    pub status: ThreadGoalStatus,
+    /// Turn count since the goal was set (for continuation tracking).
+    pub turns_elapsed: u32,
+    /// Consecutive turns where the model claimed to be blocked (blocked-audit
+    /// hysteresis: only mark blocked after 3 consecutive blocked turns,
+    /// ported from Codex's continuation.md).
+    pub consecutive_blocked_turns: u32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ThreadGoalStatus {
+    Active,
+    Complete,
+    Blocked,
+}
+
+impl ThreadGoal {
+    pub fn new(objective: String) -> Self {
+        Self {
+            objective,
+            status: ThreadGoalStatus::Active,
+            turns_elapsed: 0,
+            consecutive_blocked_turns: 0,
+        }
+    }
+}
+
 /// Per-thread runtime state. Held in `Arc` so cache and active pointer share
 /// memory. Internal mutability via `RwLock` for log + permission_ctx.
 pub struct ThreadState {
@@ -89,6 +125,9 @@ pub struct ThreadState {
     /// Per-turn file-change tracker (Codex-aligned). Cleared at the start
     /// of each turn; populated by write_file / edit_file tool executions.
     pub turn_diff: Arc<Mutex<TurnDiffTracker>>,
+    /// Active goal (set via /goal command). When Some, the engine injects
+    /// a continuation prompt after each turn until the goal is complete.
+    pub goal: RwLock<Option<ThreadGoal>>,
     /// Creation time (unix ms).
     pub created_at: i64,
     /// Last activity (unix ms). Updated on each message.
@@ -122,6 +161,7 @@ impl ThreadState {
             file_state: Arc::new(Mutex::new(FileStateCache::new())),
             todos: Arc::new(Mutex::new(Vec::new())),
             turn_diff: Arc::new(Mutex::new(TurnDiffTracker::default())),
+            goal: RwLock::new(None),
             created_at: now,
             updated_at: AtomicI64::new(now),
         }

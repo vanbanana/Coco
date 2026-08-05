@@ -93,6 +93,11 @@ export interface AgentClient {
   searchThreads(query: string): Promise<ThreadSummary[]>;
   exportThread(threadId: string): Promise<string>;
 
+  // ── 目标（/goal 命令）────────────────────────────────────────────────────
+  setThreadGoal(threadId: string, objective: string): Promise<unknown>;
+  getThreadGoal(threadId: string): Promise<unknown>;
+  clearThreadGoal(threadId: string): Promise<void>;
+
   // ── 项目 ───────────────────────────────────────────────────────────────
   listProjects(): Promise<ProjectSummary[]>;
   pickProjectDirectory(): Promise<string | null>;
@@ -256,6 +261,9 @@ export const COMMAND_KEYS = [
   "deleteThread",
   "searchThreads",
   "exportThread",
+  "setThreadGoal",
+  "getThreadGoal",
+  "clearThreadGoal",
   "listProjects",
   "pickProjectDirectory",
   "createProject",

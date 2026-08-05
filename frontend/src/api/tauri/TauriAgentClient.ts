@@ -163,6 +163,17 @@ export class TauriAgentClient implements AgentClient {
     return invoke<string>("export_thread", { threadId });
   }
 
+  // ── 目标 (/goal) ─────────────────────────────────────────────────────
+  setThreadGoal(threadId: string, objective: string): Promise<unknown> {
+    return invoke("set_thread_goal", { threadId, objective });
+  }
+  getThreadGoal(threadId: string): Promise<unknown> {
+    return invoke("get_thread_goal", { threadId });
+  }
+  clearThreadGoal(threadId: string): Promise<void> {
+    return invoke("clear_thread_goal", { threadId });
+  }
+
   // ── 项目 ───────────────────────────────────────────────────────────────
   listProjects(): Promise<ProjectSummary[]> {
     return invoke<ProjectSummary[]>("list_projects");
